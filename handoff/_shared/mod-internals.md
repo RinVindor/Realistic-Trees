@@ -37,10 +37,12 @@ is the why behind the code.
 - **Crowns:** each branch's `widthLoss` is divided by the crown factor, so branches grow longer.
 - **Trunks:** generators in `TrunkDiameters` get extra trunk columns (`src/TrunkColumn.cs`, a
   `TreeGenTrunk` subclass) around the main trunk.
-- Engine quirks (VSEssentials `TreeGen`, same in 1.22.7 and 1.23.0-pre4):
+- Engine quirks (VSEssentials `TreeGen`, same in 1.22.7 and 1.23.0-rc.1, but for `IfAboveSize`):
   - Every trunk uses `trunks[0]`'s `dieAt` and `widthloss`; per-trunk values in JSON do nothing.
   - `growBranch` stops when `getBlockId` returns 0. `TrunkColumn` returns 0 below its minimum width,
     which ends a column cleanly instead of leaving a pillar of leaves.
+  - `IfAboveSize` on a trunk (since 1.23.0-rc.1): a tree whose size, after `sizeMultiplier`, is smaller grows without that trunk, and no random number is
+    drawn for it. `SlimTreeGenerator` reads it by reflection, because 1.22 lacks the field.
   - More than one trunk sets `wideTrunk`, which makes the tree grow through solid blocks.
   - Only redwood has `logsection` blocks and `logquad` has no grown variant, so extra columns use plain
     grown logs.
@@ -57,19 +59,21 @@ is the why behind the code.
 - A shape only applies if the config still has the vanilla layout it was made for (`Shapes.Fits`), so a
   tree another mod rebuilt is left alone.
 - **Own generators.** With `RealisticShapes`, `ReplaceGenerators` swaps the generators listed in
-  `OwnGenerators` (`game:willow` -> `WillowGenerator`, `game:englishoak` -> `OakGenerator`) in
+  `OwnGenerators` (`game:weepingwillow` -> `WillowGenerator`, `game:englishoak` -> `OakGenerator`) in
   `sapi.World.TreeGenerators` after scaling. Both derive from `OwnTreeGenerator`, which does the placing and
   the forest floor; a subclass only returns block offsets and kinds from `Shape`. A config height or crown
-  factor other than the default scales the tree by its ratio to the default. The willow: It builds the
+  factor other than the default scales the tree by its ratio to the default. The weeping willow: It builds the
   tree geometrically (trunk, Bezier limbs, a half-ellipsoid crown of leaves, curtains), takes block ids
-  from the willow config (`topLeavesBlockId` via reflection; 1.22.x lacks it), only places into air,
+  from the weepingwillow config (`topLeavesBlockId` via reflection; 1.22.x lacks it), only places into air,
   replaceable blocks or (for logs) leaves, and calls the internal `ForestFloorSystem` methods by
-  reflection for the forest floor. `/wgen tree willow` uses it too. The oak (`OakGenerator`): short trunk,
+  reflection for the forest floor. `/wgen tree weepingwillow` uses it too. The oak (`OakGenerator`): short trunk,
   3-5 main limbs grown as steered random walks towards targets in the crown (so they twist), each forking
   2-3 times, 1-2 near-level low limbs off the trunk, and leaf clumps over the top and sides of a flattened
   dome whose reach varies with direction; leaves, branchy leaves and logs from the englishoak config
   (works on 1.22.7 and 1.23). The TreeGen shape below is the
-  fallback if the willow can't be read.
+  fallback if the weeping willow can't be read.
+- **Two willows.** 1.23.0-rc.1 renamed the pre-releases' `willow` to `weepingwillow` (planted only, its logs are still `willow`) and gave the name
+  `willow` to the black willow. `MoveWillow` (`ConfigVersion` 3) moves a player's own values along with the tree.
 - **Chopping.** `ItemAxe.FindTree` goes from the cut through touching blocks of the same
   `treeFellingGroupCode`, never from leaves back to branchy leaves or from either back to logs, takes at most
   about 2500 blocks, and only goes sideways twice as far as it is above the cut. It finds leaves by a number:
@@ -78,6 +82,8 @@ is the why behind the code.
   number per tree and `JoinToTrunk` turns logs not joined to the trunk by logs into branchy leaves, and
   branchy leaves not joined to a log into plain ones. Oak limbs also stay above the axe's sideways limit.
   A new generator gets this from the base class; add it to the chop test in EngineCheck.
+  In rc.1 the weeping willow's leaves have the felling group `weepingwillow`, but its logs have `willow`, so its crown stayed in the air;
+  `AddedWood.JoinWeepingWillow` gives those leaves the logs' group. Drop it once the game does so itself.
 - **Slim branches (`SlimBranches`).** `treebranch-{wood}-{size}-{parent}`: one straight piece of wood from the
   block's centre to the centre of the block it grows from (26 directions, `d`/`une`/...; five sizes in sixteenths). No block
   entity, unlike fruit trees. `SlimLimbs` turns limb paths into chains of them, never thicker than the piece before.
@@ -96,16 +102,18 @@ is the why behind the code.
     version. `AddSlimBranches` runs last, because the added species need the game's own `TreeGen` (`SlimTreeGenerator.Unwrap`).
   - A limb is wood for 80% of the game's logs and branchy leaves, and at least half its length; the rest is plain leaves. The top of a
     trunk below log width is a limb too, and so is one of several trunks once it is 2 blocks from its foot.
+  - Trunks that stand apart (black willow) are joined by logs up to the third block (`JoinTrunks`). In the game's tree their limbs join them, but the
+    axe never goes from a branch to a log, so chopping one trunk took the other's crown and left its bare pole.
   - Shinobi Arts (the user's other mod) lands players on these: it relies on the `treebranch-` code, the two felling attributes
     (index 2 or more from 6/16 up), and collision boxes that aren't a full cube. Keep them stable.
-- Willow TreeGen shape (fallback, 1.23 only). Vanilla willow: four trunks, `branchSpacing` 0 and
+- Weeping willow TreeGen shape (fallback, 1.23 only). Vanilla tree: four trunks, `branchSpacing` 0 and
   `branchWidthLossMul` 0.5, so each trunk ends in one ring of 10+ level limbs at half its length; made
   taller, that is a pole with an umbrella. The shape makes the trunks leaders (3 limbs per 0.12 of length,
   width x0.9 per limb), starts limbs at 0.55 rad from vertical bending outwards (`angleVertEvolve` linear
   1.1), and grows the hanging branches (branches[1], `gravityDrag` 2) from 30% out each limb, wider towards
   the tip (`branchWidthMultiplierEvolve` linear 3 from 0.3), at 1.3x vanilla length whatever the crown
   factor.
-- `tools/sim.py` doesn't model shapes. EngineCheck does, so the willow's fallback factors are calibrated like the rest.
+- `tools/sim.py` doesn't model shapes. EngineCheck does, so the weeping willow's fallback factors are calibrated like the rest.
 
 ## Added species (`src/NewTrees.cs`, `src/ConiferGenerator.cs`)
 
@@ -185,7 +193,7 @@ runs the real game code and is the source of truth when the two disagree.
 
 - A server `ModSystem` at order 0.1: after JSON patches (0.05), before the game reads blocks and items (0.2). It edits the loaded
   assets in memory. `worldproperties/block/wood.json` gets the added woods; most wood blocks follow from that list.
-- Files that name woods one by one (40 in 1.22.7, 80 in 1.23.0-pre4) get an entry per wood wherever they name its **kin** (`AddedWood.Woods`: ebony for the mangroves, redwood for the conifers), by rule:
+- Files that name woods one by one (40 in 1.22.7, 75 in 1.23.0-rc.1) get an entry per wood wherever they name its **kin** (`AddedWood.Woods`: ebony for the mangroves, redwood for the conifers), by rule:
   object keys, texts in lists, creative stacks, and `|redwood|` in `@` regular expressions. That avoids a set of JSON patches per game version.
   Only the game's own domain is edited. Skipped: clutter, clothes, loot, redwood's quarter trunks (`logsection`) and
   the recipes for them, and the maps where the kin's value doesn't suit (`SkippedMaps`). Seed chance and growth time follow `SeedKin`.

@@ -22,14 +22,18 @@ public class SlimTreeGenerator : ITreeGenerator
 
     private const float StemFrom = 2f; // blocks a trunk of several spreads before it is a limb
 
+    private const int JoinHeight = 3; // block above the ground up to which trunks that stand apart are joined
+
     private readonly TreeGenConfig config;
     private readonly TreeGenBlocks blocks; // the config's, without resin logs: those need the original's own state
     private readonly ForestFloorSystem forestFloor;
     private readonly int[] branchIds;
+    private readonly float[] trunkAboveSize; // per trunk: smaller trees grow without it
 
     /// <summary>The game's generator this one stands in for.</summary>
     public ITreeGenerator Original { get; }
 
+    private static readonly FieldInfo ifAboveSize = AccessTools.Field(typeof(TreeGenBranch), "IfAboveSize"); // since 1.23.0-rc.1; not in 1.22
     private static readonly MethodInfo clone = AccessTools.Method(typeof(object), "MemberwiseClone");
 
     /// <summary>Null if it isn't the game's generator, or a tree without limbs (cypress) or a shrub.</summary>
@@ -52,6 +56,7 @@ public class SlimTreeGenerator : ITreeGenerator
         blocks = (TreeGenBlocks)clone.Invoke(cfg.treeBlocks, null);
         blocks.otherLogBlockCode = null;
         forestFloor = OwnTreeGenerator.ForestFloorOf(original);
+        trunkAboveSize = Array.ConvertAll(cfg.trunks, t => ifAboveSize?.GetValue(t) is float above ? above : 0f);
     }
 
     /// <summary>The game's generator behind a slim one, or the generator itself.</summary>
@@ -89,13 +94,66 @@ public class SlimTreeGenerator : ITreeGenerator
         pos.Up(config.yOffset);
         var first = config.trunks[0];
         float dieAt = Math.Max(0f, first.dieAt.nextFloat(1f, rand)), loss = first.WidthLoss(rand);
-        foreach (var trunk in config.trunks)
+        for (int i = 0; i < config.trunks.Length; i++)
         {
+            var trunk = config.trunks[i];
+            if (size < trunkAboveSize[i]) continue;
             if (rand.NextDouble() > trunk.probability) continue;
             Grow(g, trunk, 0, trunk.dx, 0f, trunk.dz, trunk.angleVert.nextFloat(1f, rand), trunk.angleHori.nextFloat(1f, rand),
                 size * trunk.widthMultiplier, dieAt, loss, config.trunks.Length > 1);
         }
+        if (config.trunks.Length > 1) JoinTrunks(g);
         Place(g, treeGenParams);
+    }
+
+    /// <summary>
+    /// Fills the gap between trunks that stand apart (black willow), up to the third block. Without slim branches their
+    /// limbs join them, but an axe never goes from a branch to a log, so the other trunk would stay up as a bare pole.
+    /// </summary>
+    private void JoinTrunks(Growing g)
+    {
+        // Each trunk that still stands apart at the third block, as the cells it has there.
+        var parts = new List<List<(int x, int y, int z)>>();
+        var seen = new HashSet<(int x, int y, int z)>();
+        foreach (var start in new List<(int x, int y, int z)>(g.Trunk.Keys))
+        {
+            if (start.y != JoinHeight || !seen.Add(start)) continue;
+            var part = new List<(int x, int y, int z)>();
+            var open = new Queue<(int x, int y, int z)>();
+            open.Enqueue(start);
+            while (open.Count > 0)
+            {
+                var c = open.Dequeue();
+                if (c.y == JoinHeight) part.Add(c);
+                for (int x = -1; x <= 1; x++)
+                    for (int y = -1; y <= 1; y++)
+                        for (int z = -1; z <= 1; z++)
+                        {
+                            var next = (c.x + x, c.y + y, c.z + z);
+                            if (c.y + y >= JoinHeight && g.Trunk.ContainsKey(next) && seen.Add(next)) open.Enqueue(next);
+                        }
+            }
+            parts.Add(part);
+        }
+        for (int i = 1; i < parts.Count; i++)
+        {
+            (int x, int y, int z) a = default, b = default;
+            int best = int.MaxValue;
+            for (int j = 0; j < i; j++)
+                foreach (var from in parts[j])
+                    foreach (var to in parts[i])
+                    {
+                        int d = (from.x - to.x) * (from.x - to.x) + (from.z - to.z) * (from.z - to.z);
+                        if (d < best) { best = d; a = from; b = to; }
+                    }
+            int steps = Math.Max(Math.Abs(a.x - b.x), Math.Abs(a.z - b.z));
+            for (int s = 1; s < steps; s++)
+                for (int y = 1; y <= JoinHeight; y++)
+                {
+                    var cell = ((int)Math.Round(a.x + (b.x - a.x) * (double)s / steps), y, (int)Math.Round(a.z + (b.z - a.z) * (double)s / steps));
+                    if (!g.Trunk.ContainsKey(cell) && Resume(g, cell, g.Trunk[a], false) == PlaceResumeState.CanPlace) g.Placed[cell] = g.Trunk[cell] = g.Trunk[a];
+                }
+        }
     }
 
     // TreeGen.growBranch, step for step.

@@ -246,7 +246,7 @@ public class RealisticTreeHeightsModSystem : ModSystem
     /// </summary>
     private static readonly (string key, System.Func<ITreeGenerator, TreeGenConfig, float, float, OwnTreeGenerator> create, float typical)[] OwnGenerators =
     {
-        ("game:willow", (g, c, h, w) => WillowGenerator.TryCreate(g, c, h, w, SlimBranches(c)), WillowGenerator.TypicalHeight),
+        ("game:weepingwillow", (g, c, h, w) => WillowGenerator.TryCreate(g, c, h, w, SlimBranches(c)), WillowGenerator.TypicalHeight),
         ("game:englishoak", (g, c, h, w) => OakGenerator.TryCreate(g, c, h, w, SlimBranches(c)), OakGenerator.TypicalHeight),
     };
 
@@ -519,8 +519,6 @@ public class RealisticTreeHeightsModSystem : ModSystem
     /// </summary>
     private static readonly (string table, string key, float old)[] SupersededDefaults =
     {
-        ("Generators", "game:willow", 2.48f),   // 0.2.2: willow reshaped, height factor 1.5
-        ("CrownFactors", "game:willow", 1.62f), // 0.2.2: crown factor 2.5
         // 0.6.0: recalibrated to the sizes worldgen really gives.
         ("Generators", "game:acacia", 1.89f),
         ("Generators", "game:baldcypress", 2.3f),
@@ -555,7 +553,6 @@ public class RealisticTreeHeightsModSystem : ModSystem
         ("Generators", "game:truemulga", 3.96f),
         ("Generators", "game:vineykapok", 5.29f),
         ("Generators", "game:walnut", 2.26f),
-        ("Generators", "game:willow", 1.5f),
         ("CrownFactors", "game:crimsonkingmaple", 1.48f),
         ("CrownFactors", "game:ebony", 1.17f),
         ("CrownFactors", "game:englishoak", 1.74f),
@@ -567,11 +564,10 @@ public class RealisticTreeHeightsModSystem : ModSystem
         ("CrownFactors", "game:silverbirch", 1.41f),
         ("CrownFactors", "game:sugarmaple", 1.58f),
         ("CrownFactors", "game:walnut", 1.5f),
-        ("CrownFactors", "game:willow", 2.5f),
     };
 
     /// <summary>Raise this when a default or the meaning of a setting changes, and add a step to UpdateConfig.</summary>
-    private const int CurrentConfigVersion = 2;
+    private const int CurrentConfigVersion = 3;
 
     private static void UpdateOldDefaults(ICoreServerAPI api, string table, Dictionary<string, float> values, Dictionary<string, float> defaults)
     {
@@ -603,12 +599,42 @@ public class RealisticTreeHeightsModSystem : ModSystem
     }
 
     /// <summary>
+    /// 1.23.0-rc.1 renamed the willow of the earlier pre-releases to weepingwillow, and gave the name willow to a new tree, the
+    /// black willow. Values a player chose for the willow go along to the weeping willow; the black willow starts with the defaults.
+    /// </summary>
+    /// <remarks>
+    /// The mod's own willow follows the ratio of a value to the default, and the weeping willow's defaults are for the size of a planted
+    /// tree, so a value is converted to keep that ratio.
+    /// </remarks>
+    /// <param name="old">Every default the willow has had, the last one last.</param>
+    private static void MoveWillow(ICoreServerAPI api, string table, Dictionary<string, float> values, Dictionary<string, float> defaults, params float[] old)
+    {
+        foreach (var k in new List<string>(values.Keys))
+        {
+            if (new AssetLocation(k).ToString() != "game:willow") continue;
+            float value = values[k];
+            values.Remove(k);
+            if (Array.Exists(old, o => Math.Abs(o - value) < 0.001f)) continue;
+            if (defaults.TryGetValue("game:weepingwillow", out float weeping)) value = (float)Math.Round(value * weeping / old[^1], 2);
+            values["game:weepingwillow"] = value;
+            api.Logger.Notification("[RealisticTreeHeights] {0} {1}: {2} now applies to the weeping willow, the game's new name for that tree", table, k, value);
+        }
+        if (defaults.TryGetValue("game:willow", out float now)) values["game:willow"] = now;
+    }
+
+    /// <summary>
     /// Brings a config file from an older version up to date. Only once: a player who later sets a value that
     /// happens to be an old default keeps it.
     /// </summary>
     internal static void UpdateConfig(ICoreServerAPI api, TreeHeightConfig cfg)
     {
         if (cfg.ConfigVersion >= CurrentConfigVersion) return;
+        if (cfg.ConfigVersion < 3) // first, so that the steps below don't take an old willow value for one of the black willow
+        {
+            MoveWillow(api, "Generators", cfg.Generators, Defaults.Factors, 2.48f, 1.5f, 0.98f);
+            MoveWillow(api, "CrownFactors", cfg.CrownFactors, Defaults.CrownFactors, 1.62f, 2.5f, 1.71f);
+            MoveWillow(api, "TrunkDiameters", cfg.TrunkDiameters, Defaults.TrunkDiameters, 1.3f);
+        }
         if (cfg.ConfigVersion < 1)
         {
             UpdateOldDefaults(api, "Generators", cfg.Generators, Defaults.Factors);

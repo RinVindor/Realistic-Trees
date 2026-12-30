@@ -15,13 +15,13 @@ internal static class Shapes
     /// <summary>Runs after the height change and before widths, so trunk columns copy the new trunk.</summary>
     private static readonly Dictionary<string, Action<TreeGenConfig>> BeforeWidths = new()
     {
-        ["game:willow"] = WillowStructure,
+        ["game:weepingwillow"] = WillowStructure,
     };
 
     /// <summary>Runs after widths, with the crown factor that was applied (1 if none).</summary>
     private static readonly Dictionary<string, Action<TreeGenConfig, float>> AfterWidths = new()
     {
-        ["game:willow"] = WillowCurtains,
+        ["game:weepingwillow"] = WillowCurtains,
     };
 
     public static bool ApplyBeforeWidths(string key, TreeGenConfig cfg)
@@ -39,11 +39,11 @@ internal static class Shapes
     /// <summary>Only reshape a tree that still has the vanilla layout the shape was made for.</summary>
     private static bool Fits(string key, TreeGenConfig cfg) => key switch
     {
-        "game:willow" => cfg.trunks?.Length >= 1 && cfg.branches?.Length == 2,
+        "game:weepingwillow" => cfg.trunks?.Length >= 1 && cfg.branches?.Length == 2,
         _ => false,
     };
 
-    // Willow (1.23). Vanilla grows four trunks up to half their length, then spends the whole trunk on one
+    // Weeping willow (1.23). Vanilla grows four trunks up to half their length, then spends the whole trunk on one
     // ring of ten or more level limbs, each of which drops a curtain of hanging leaves. Made taller, that
     // is a bare pole with a flat umbrella on top. A real weeping willow has a short trunk (2-4 m) that
     // forks into ascending limbs, which arch outwards into a broad dome as wide as the tree is tall, with

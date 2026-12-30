@@ -12,7 +12,8 @@ one block, and crowns that are too narrow for their species spread wider.
 It also adds six species the game doesn't have: **sugi**, **hinoki**, **momi fir**, **giant sequoia**, and
 **red** and **black mangroves** along warm coasts, each with its own wood, leaves and seeds (below).
 
-Works with Vintage Story **1.22.x** and **1.23** (built and checked against 1.22.7 and 1.23.0-pre5). Since 0.8.0
+Works with Vintage Story **1.22.x** and **1.23** (built and checked against 1.22.7 and 1.23.0-rc.1; since 0.11.3
+the earlier 1.23 pre-releases aren't supported, because rc.1 changed which tree is called willow). Since 0.8.0
 the server and every player need it, because it has blocks of its own (the added trees' wood, the slim branches).
 
 ## How it works
@@ -52,7 +53,7 @@ Because it works on the loaded generators rather than on vanilla files:
 | `LogChanges` | `true` | Write one line per scaled generator to `server-main.log`. |
 | `Generators` | vanilla table | Height factor per generator, relative to vanilla. The default gives real height; half the default gives half of it. |
 | `RealisticWidths` | `true` | Wider trunks and crowns (below). `false` changes heights only. |
-| `RealisticShapes` | `true` | Grow trees that look wrong at real size in their real form (below): the willow and the English oak. `false` keeps vanilla shapes. |
+| `RealisticShapes` | `true` | Grow trees that look wrong at real size in their real form (below): the weeping willow and the English oak. `false` keeps vanilla shapes. |
 | `SlimBranches` | `true` | Give trees real, slim branches that players can stand on (below). `false` grows limbs of logs and solid leaf blocks, as the game does. |
 | `CrownFactors` | vanilla table | Crown width factor per generator: branches grow that many times longer. The default gives a real crown width. |
 | `TrunkDiameters` | vanilla table | Real trunk diameter in metres of a typical tree. Trees with an entry get trunks wider than 1 block. `0` keeps the generator's own trunk. |
@@ -71,7 +72,7 @@ Changes take effect on the next world load. Check a tree in game with `/wgen tre
 
 Calibrated with the game's own code (`tools/EngineCheck`) so that the median tree of each generator reaches the
 real typical mature height, at the sizes the game's world generation gives that tree. Checked with 300 trees each on
-open ground, on Vintage Story 1.22.7 and 1.23.0-pre4. Heights are blocks above ground. River birch and Norway maple
+open ground, on Vintage Story 1.22.7 and 1.23.0-pre4 (the willows on 1.23.0-rc.1). Heights are blocks above ground. River birch and Norway maple
 have different spawn settings in the two versions, so they come out about 10% shorter in 1.22.7 and 10% taller in 1.23. `tools/calibration.md` has the full numbers, including crown widths and blocks per tree.
 
 | Generator | Real target, m | Vanilla median, m | New median (90th pct), m | Factor |
@@ -111,10 +112,11 @@ have different spawn settings in the two versions, so they come out about 10% sh
 | truemulga | 10 | 3 | 10 (15) | 3.81 |
 | vineykapok | 25 | 5 | 24 (37) | 4.39 |
 | walnut | 25 | 16 | 25 (32) | 1.54 |
-| willow | 10-15 (weeping) | 10 | 11 (16) | 0.98 |
+| weepingwillow (1.23, planted only) | 10-15 | 7 | 11 (17) | 1.29 |
+| willow (1.23, black willow) | 20 | 15 | 19 (26) | 1.23 |
 
 Set by hand: `dwarfbirch` and `sugarmaplesmall` stay as they are (shrubs; a smaller dwarf birch stops
-placing any blocks), `deadacacia` 2.24 (as acacia). `deadkapok` aims at 30 m, so the snag stays below the living canopy. The oak and willow
+placing any blocks), `deadacacia` 2.24 (as acacia). `deadkapok` aims at 30 m, so the snag stays below the living canopy. The English oak and weeping willow
 rows are for `RealisticShapes` off; with it on, the mod grows its own (see Shapes). Ferns and bamboo don't use
 treegen files.
 
@@ -134,7 +136,8 @@ width, checked with the game's `TreeGen`:
 | walnut | 12-20 | 15 -> 15 | 0.98 | 609 -> 597 |
 | kapok | 20-40 | 7 -> 19 | 2.96 | 147 -> 796 |
 | purpleheart | 15-20 | 15 -> 16 | 1.07 | 518 -> 599 |
-| willow | 10-15 | 10 -> 15 | 1.71 | 258 -> 729 |
+| weepingwillow | 10-15 | 7 -> 15 | 2.27 | 122 -> 546 |
+| willow (black willow) | 9-18 | 10 -> 13 | 1.32 | 394 -> 647 |
 | riverbirch | 12-18 | 8 -> 14 | 2.04 | 83 -> 285 |
 | silverbirch | 8-12 | 6 -> 10 | 1.64 | 75 -> 155 |
 | crimsonkingmaple | 8-12 | 8 -> 10 | 1.26 | 129 -> 186 |
@@ -164,7 +167,7 @@ plain grown logs of the tree's wood, grow straight up, carry no branches, and en
 | kapok | up to 3 above buttresses | 2.0 | 4 (16), was 1 |
 | baldcypress / baldcypressswamp | 1-2, flared base | 1.6 | 1 (4) |
 | purpleheart | 1-1.5 | 1.4 | 1 (4) |
-| willow | 1-2 | 1.3 | 1 (4) |
+| weepingwillow | 1-2 | 1.3 | 1 (4) |
 | englishoak | 1-1.5 | 1.2 | 1 (4) |
 | fir | up to 1.5 (3.8) | 1.2 | 1 (4) |
 | walnut | 0.6-1 (1.5) | 1.0 | 1 (1) |
@@ -178,9 +181,9 @@ With `RealisticShapes` on (the default), trees whose vanilla structure looks wro
 get their branching changed. Making a tree taller only stretches the parts it already has, and for some
 trees that gives a shape no real tree has.
 
-**Willow** (1.23). The game's tree generator grows straight limbs that turn at a fixed rate, so it
-can't make a weeping willow: stretched to real height, the vanilla willow became a tall bare pole with a
-flat umbrella on top. With `RealisticShapes` the mod grows willows with its own generator
+**Weeping willow** (`weepingwillow`, 1.23). The game's tree generator grows straight limbs that turn at a fixed rate, so it
+can't make a weeping willow: stretched to real height, the vanilla tree became a tall bare pole with a
+flat umbrella on top. With `RealisticShapes` the mod grows weeping willows with its own generator
 (`src/WillowGenerator.cs`), from the parts of a real weeping willow:
 
 - a short trunk, a fifth to a quarter of the height, 2x2 from 15 m;
@@ -189,11 +192,13 @@ flat umbrella on top. With `RealisticShapes` the mod grows willows with its own 
 - hanging curtains of leaves from the outer part of the crown, longest at the edge, where they reach
   close to the ground, so the trunk stays visible underneath.
 
-Typical willow: 14 m tall with a 15 m crown (real: 10-15 m, crown as wide or wider), about 500 blocks
-and under 1 ms per tree. A `Generators` entry for `game:willow` other than the default scales its height, and a
+Typical weeping willow: 13 m tall with a 15 m crown (real: 10-15 m, crown as wide or wider), about 500 blocks
+and 1 to 2 ms per tree. A `Generators` entry for `game:weepingwillow` other than the default scales its height, and a
 `CrownFactors` entry other than the default scales its crown.
-Logs, leaves and the branchy top leaves come from the willow's own treegen file, and the forest floor
-under it is made as for other trees. If the game's willow can't be read (another mod replaced it), the
+Since 1.23.0-rc.1 this tree no longer grows in the wild: plant its seed, which the game sells. The wild willow is now the black
+willow (`willow`), a tall tree with one to three trunks. Its vanilla form is right, so it only gets real size and slim branches.
+Logs, leaves and the branchy top leaves come from the weeping willow's own treegen file, and the forest floor
+under it is made as for other trees. If the game's weeping willow can't be read (another mod replaced it), the
 mod falls back to reshaping the game's own generator.
 
 **English oak** (`englishoak`). The game's tree generator gives the oak a tall trunk with short, straight
@@ -230,7 +235,7 @@ Typical oak, either way: 22 m tall with a 21-22 m crown (real: 20-30 m, open-gro
 
 With `SlimBranches` on (the default), the limbs of every tree are slim wood, like a fruit tree's branches: up to 12/16 of a block
 at the trunk, down to 4/16 at the twigs, and set at an angle where the limb is. You can stand on them, walk along them and jump
-between them. The game's solid branchy leaves are gone from these crowns, so you can move through the leaves (a willow keeps a
+between them. The game's solid branchy leaves are gone from these crowns, so you can move through the leaves (a weeping willow keeps a
 solid layer on top). Heights, crowns and the places of the limbs stay the same. Thick branches drop firewood; thin ones drop
 sticks and sometimes a seed, as often as the game's branchy leaves do for that species.
 

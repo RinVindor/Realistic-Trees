@@ -68,6 +68,10 @@ public class AddedWood : ModSystem
     /// <summary>Shapes of leaf blocks that are shared with the kin, so their name stays.</summary>
     private const string LeafShape = "plant/leaves/branchy-";
 
+    /// <summary>The weeping willow's leaves (1.23.0-rc.1) grow on plain willow logs.</summary>
+    private const string WeepingWillow = "weepingwillow", WillowLog = "willow";
+    private const string LeafFiles = "blocktypes/plant/leaves/", FellingGroups = "treeFellingGroupCodeByType";
+
     public override bool ShouldLoad(EnumAppSide forSide) => forSide == EnumAppSide.Server;
 
     public override double ExecuteOrder() => 0.1;
@@ -82,6 +86,7 @@ public class AddedWood : ModSystem
         }
         int files = Folders.SelectMany(f => api.Assets.GetMany(f, "game"))
             .Count(a => !SkippedFiles.Any(a.Location.Path.Contains) && Edit(api, a, a.Location.Path.EndsWith(ResinLogs) ? AddResinLogs : AddTwins));
+        foreach (var a in api.Assets.GetMany(LeafFiles, "game")) if (a.ToText().Contains(WeepingWillow)) Edit(api, a, JoinWeepingWillow);
         api.Logger.Notification("[RealisticTreeHeights] Added {0} woods ({1} files that name woods extended).", Woods.Length, files);
     }
 
@@ -89,7 +94,7 @@ public class AddedWood : ModSystem
     {
         try
         {
-            if (!asset.Location.Path.EndsWith(WoodList) && !AnyKin.IsMatch(asset.ToText())) return false;
+            if (edit != JoinWeepingWillow && !asset.Location.Path.EndsWith(WoodList) && !AnyKin.IsMatch(asset.ToText())) return false;
             var json = asset.ToObject<JToken>();
             if (!edit(json)) return false;
             asset.Data = Encoding.UTF8.GetBytes(json.ToString());
@@ -101,6 +106,18 @@ public class AddedWood : ModSystem
             api.Logger.Warning("[RealisticTreeHeights] Couldn't add the mod's woods to {0}: {1}", asset.Location, e.Message);
             return false;
         }
+    }
+
+    /// <summary>
+    /// The axe takes only leaves of the logs' own felling group ("3willow"), and rc.1 puts the weeping willow's leaves in one
+    /// after their own name ("3weepingwillow"), so a chopped tree would leave its whole crown in the air. The crimson king maple,
+    /// the game's other tree with leaves of its own on another's logs, has entries like the ones added here.
+    /// </summary>
+    public static bool JoinWeepingWillow(JToken root)
+    {
+        if (root["attributes"]?[FellingGroups] is not JObject map || map.Properties().Any(p => p.Name.Contains(WeepingWillow))) return false;
+        for (int i = 7; i >= 0; i--) map.AddFirst(new JProperty($"*-grown{(i == 0 ? "" : i)}-{WeepingWillow}", i + WillowLog));
+        return true;
     }
 
     public static bool AddToWoodList(JToken root)

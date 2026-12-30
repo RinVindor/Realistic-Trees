@@ -49,7 +49,8 @@ public static class Defaults
         ["game:truemulga"] = 3.81f,
         ["game:vineykapok"] = 4.39f,
         ["game:walnut"] = 1.54f,
-        ["game:willow"] = 0.98f,
+        ["game:weepingwillow"] = 1.29f,
+        ["game:willow"] = 1.23f,
     };
 
     public readonly record struct VanillaTree(float SizeMultiplier, float TrunkWidthLoss);
@@ -92,7 +93,8 @@ public static class Defaults
         ["game:truemulga"] = new(0.6f, 0.06f),
         ["game:vineykapok"] = new(1f, 0.06f),
         ["game:walnut"] = new(1.3f, 0.1f),
-        ["game:willow"] = new(1f, 0.06f),
+        ["game:weepingwillow"] = new(1f, 0.06f),
+        ["game:willow"] = new(0.8f, 0.05f),
     };
 
     /// <summary>Crown width factor per vanilla generator (branch widthLoss is divided by it), calibrated with tools/EngineCheck.</summary>
@@ -115,7 +117,8 @@ public static class Defaults
         ["game:sugarmaple"] = 1.57f,
         ["game:sugi"] = 1.0f,
         ["game:walnut"] = 0.98f,
-        ["game:willow"] = 1.71f,
+        ["game:weepingwillow"] = 2.27f,
+        ["game:willow"] = 1.32f,
     };
 
     /// <summary>Real trunk diameter in metres at breast height of a typical tree, for generators that get trunks wider than 1 block.</summary>
@@ -132,7 +135,7 @@ public static class Defaults
         ["game:purpleheart"] = 1.4f,
         ["game:redwoodpine"] = 4.0f,
         ["game:walnut"] = 1.0f,
-        ["game:willow"] = 1.3f,
+        ["game:weepingwillow"] = 1.3f,
     };
 
     /// <summary>Median crown width in blocks (widest extent) of each vanilla generator at real size with RealisticWidths, measured with tools/EngineCheck. Used to space trees in worldgen.</summary>
@@ -179,7 +182,8 @@ public static class Defaults
         ["game:truemulga"] = 6f,
         ["game:vineykapok"] = 21f,
         ["game:walnut"] = 15f,
-        ["game:willow"] = 15f,
+        ["game:weepingwillow"] = 15f,
+        ["game:willow"] = 13f,
     };
 
     /// <summary>Median worldgen size per vanilla generator, used to match TrunkDiameters to the trunk width at the base.</summary>
@@ -226,6 +230,7 @@ public static class Defaults
         ["game:truemulga"] = 0.758f,
         ["game:vineykapok"] = 0.738f,
         ["game:walnut"] = 1.294f,
+        ["game:weepingwillow"] = 0.85f,
         ["game:willow"] = 1.103f,
     };
 }

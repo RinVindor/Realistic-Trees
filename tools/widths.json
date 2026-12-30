@@ -11,13 +11,14 @@
     "silverbirch": 1.64,
     "sugarmaple": 1.57,
     "walnut": 0.98,
-    "willow": 1.71,
+    "willow": 1.32,
     "sugi": 1.0,
     "hinoki": 1.0,
     "momifir": 1.0,
     "giantsequoia": 1.0,
     "redmangrove": 1.0,
-    "blackmangrove": 1.0
+    "blackmangrove": 1.0,
+    "weepingwillow": 2.27
   },
   "trunk": {
     "baldcypress": 1.6,
@@ -31,7 +32,7 @@
     "purpleheart": 1.4,
     "redwoodpine": 4.0,
     "walnut": 1.0,
-    "willow": 1.3
+    "weepingwillow": 1.3
   },
   "typicalSize": {
     "acacia": 0.698,
@@ -75,7 +76,8 @@
     "momifir": 0.975,
     "giantsequoia": 0.925,
     "redmangrove": 1.0,
-    "blackmangrove": 0.95
+    "blackmangrove": 0.95,
+    "weepingwillow": 0.85
   },
   "crownWidth": {
     "acacia": 15,
@@ -113,12 +115,13 @@
     "truemulga": 6,
     "vineykapok": 21,
     "walnut": 15,
-    "willow": 15,
+    "willow": 13,
     "sugi": 8,
     "hinoki": 7,
     "momifir": 10,
     "giantsequoia": 20,
     "redmangrove": 9,
-    "blackmangrove": 9
+    "blackmangrove": 9,
+    "weepingwillow": 15
   }
 }
