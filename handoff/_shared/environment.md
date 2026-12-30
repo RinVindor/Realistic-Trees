@@ -2,18 +2,19 @@
 
 ## Game versions
 
-- Build and check against **Vintage Story 1.22.7** and **1.23.0-pre5**. Both run on .NET 10, so the mod
+- Build and check against **Vintage Story 1.22.7** and **1.23.0-rc.1**. Both run on .NET 10, so the mod
   targets `net10.0`. `modinfo.json` requires game 1.22.0 or later.
 - Dedicated servers (game code and data, no textures) can be downloaded where the network allows `cdn.vintagestory.at`:
-  `gamefiles/stable/vs_server_linux-x64_1.22.7.tar.gz`, `gamefiles/pre/vs_server_linux-x64_1.23.0-pre.5.tar.gz`. They are enough to build and run EngineCheck.
-- **Don't use 1.23.0-pre3** any more. Its install folder may still be on the PC and shared; ignore it.
+  `gamefiles/stable/vs_server_linux-x64_1.22.7.tar.gz`, `gamefiles/unstable/vs_server_linux-x64_1.23.0-rc.1.tar.gz` (the pre-releases were under `gamefiles/pre/`). They are enough to build and run EngineCheck.
+- **Don't use 1.23.0-pre3 to pre5** any more. Their install folders may still be on the PC and shared; ignore them. Up to pre5 `game:willow`
+  was the weeping willow, so the mod gives that tree the black willow's factors there.
 
 ## The user's Windows PC
 
 | What | Where (under `%APPDATA%`, that is `C:\Users\<user>\AppData\Roaming`) |
 | --- | --- |
 | 1.22.7 install (DLLs at the root, `Mods\`, `Lib\`, `assets\`) | `Vintagestory 1.22.7\` |
-| 1.23.0-pre4 install | Its own `Vintagestory 1.23.0-pre4`-style folder; confirm the name with the user or the device folder list |
+| 1.23.0 installs | Each its own `Vintagestory 1.23.0-pre4`-style folder; confirm the name with the user or the device folder list |
 | Data folder: mods, configs, logs | `VintagestoryData\` |
 | Installed mods | `VintagestoryData\Mods\` |
 | Mod config | `VintagestoryData\ModConfig\realistictreeheights.json` |
@@ -26,7 +27,7 @@ folder or set `VINTAGE_STORY`.
 
 - The PC is reached through the device folder tools. Already granted: `VintagestoryData` (and its
   `Mods`), and the 1.22.7 `assets\survival` and `assets\game` folders. The 1.22.7 install root, which
-  holds the DLLs, and the pre4 install may need a new, read-only folder request.
+  holds the DLLs, and the 1.23 installs may need a new, read-only folder request.
 - **Add only.** An agent can copy files into `Mods` but can't delete or overwrite them. Give each test zip a
   new name and ask the user to remove old ones; two copies of the mod id in `Mods` conflict.
 - The user runs the game and does in-game tests. Ask them to; don't assume it happened.

@@ -14,7 +14,7 @@ to real height (1 block = 1 m) and, with its options on (the defaults):
 - `SlimBranches`: limbs are slim branch blocks that players can stand on;
 - `CrownSpacing`: worldgen trees spaced by crown size, toward real forest density.
 
-Targets Vintage Story 1.22.7 and 1.23.0-pre5. Player-facing docs, with every config option and the
+Targets Vintage Story 1.22.7 and 1.23.0-rc.1. Player-facing docs, with every config option and the
 measured tables, are in [`README.md`](README.md). The version is in `modinfo.json`.
 
 ## Where things live
@@ -25,9 +25,9 @@ measured tables, are in [`README.md`](README.md). The version is in `modinfo.jso
 | `src/TreeHeightConfig.cs` | Config file schema (`ModConfig/realistictreeheights.json`) |
 | `src/Defaults.cs` | Built-in factor tables. **Generated** by `tools/gen_defaults.py`; never edit by hand |
 | `src/TrunkColumn.cs`, `src/MainTrunk.cs` | Extra trunk columns for thick trunks |
-| `src/Shapes.cs` | Reshapes the game's own generator config (willow fallback) |
+| `src/Shapes.cs` | Reshapes the game's own generator config (weeping willow fallback) |
 | `src/OwnTreeGenerator.cs` | Base class for the mod's own generators (placing, forest floor) |
-| `src/WillowGenerator.cs`, `src/OakGenerator.cs` | The willow and English oak generators |
+| `src/WillowGenerator.cs`, `src/OakGenerator.cs` | The weeping willow and English oak generators |
 | `src/TreeBranch.cs`, `src/SlimLimbs.cs`, `src/SlimTreeGenerator.cs` | The slim branch block, turning limb paths into chains of it, and growing the game's own trees with it. Block file and shapes are **generated** by `tools/gen_branches.py` |
 | `src/NewTrees.cs`, `src/ConiferGenerator.cs` | The species the mod adds (sugi, hinoki, momi fir, giant sequoia) and their generator |
 | `src/MangroveGenerator.cs`, `src/MangroveCoast.cs` | The mangroves, and the pass that plants them along the sea |
@@ -55,7 +55,7 @@ can't build it. Things that are easy to get wrong here, worth checking first:
 
 - Reflection on private game fields (`TreeGen.config`, `topLeavesBlockId`, `ForestFloorSystem`): each must
   fail safe (log and leave trees alone) if a game update renames it.
-- Differences between 1.22.7 and 1.23 (1.22.7 has no willow and no `topLeavesBlockId`).
+- Differences between 1.22.7 and 1.23 (1.22.7 has no willows, no `topLeavesBlockId` and no `IfAboveSize`).
 - Runaway trunks: a `widthlossCurve` below 1 can grow a trunk to the engine's 5000-block cap.
 - Changed defaults without a matching `SupersededDefaults` row never reach existing installs.
 - Worldgen cost: blocks per tree and per-tree time, since big trees slow world generation.
@@ -67,7 +67,7 @@ Report findings as an issue or a PR comment rather than pushing to `main`.
 ## Rules that always apply
 
 - Never hand-edit `src/Defaults.cs`; regenerate it with `tools/gen_defaults.py`.
-- Never use the old 1.23.0-pre3 install. Check against 1.22.7 and 1.23.0-pre5.
+- Never use the installs of 1.23.0-pre3 to pre5: there `willow` is another tree. Check against 1.22.7 and 1.23.0-rc.1.
 - Never commit game DLLs or game assets.
 - When you change a default in `Generators`, `CrownFactors` or `TrunkDiameters`, add the old value to
   `SupersededDefaults` and raise `CurrentConfigVersion`.

@@ -21,7 +21,7 @@ public class Sizes
     public Sizes(Dictionary<string, float[]> percentiles) => this.percentiles = percentiles;
     public Dictionary<string, float[]> All => percentiles;
 
-    /// <summary>A generator worldgen never uses (oldkapok) gets the default MinSize 0.2 and MaxSize 1 with most of the default bonus, about
+    /// <summary>A generator worldgen never uses (oldkapok, weepingwillow) gets the default MinSize 0.2 and MaxSize 1 with most of the default bonus, about
     /// the size of a planted sapling (0.6 to 1.1).</summary>
     private static readonly float[] Default = Enumerable.Range(0, 101).Select(i => 0.45f + 0.8f * i / 100f).ToArray();
 

@@ -19,7 +19,7 @@ The loop for every change to the mod or its numbers. Repeat steps 2 to 5 until t
    - Heights and crowns: change a target in `tools/targets.json`, then run EngineCheck (step 4) with
      `calibrate <other game folder>` after the sample count, for example `-- <1.23> 200 calibrate <1.22.7>` (about
      2 minutes). It rewrites `tools/sizes.json`, `tools/factors.json` and `tools/widths.json`, and keeps entries
-     without a target. Copy the oak's and willow's crown medians into `crownWidth` by hand.
+     without a target. Copy the oak's and weeping willow's crown medians into `crownWidth` by hand.
    - Then: `python3 tools/gen_defaults.py <vs>/assets/survival/worldgen/treegen tools/factors.json src/Defaults.cs tools/widths.json`.
      Never edit `src/Defaults.cs` by hand.
 3. **Build:** `dotnet build -c Release -p:VintageStoryPath=<vs>`. Fix warnings you introduced.
@@ -31,7 +31,7 @@ The loop for every change to the mod or its numbers. Repeat steps 2 to 5 until t
    `tools/calibration.md` and update the README tables that quote them. Watch for runaway trunks:
    any max height in the hundreds or thousands means a `widthlossCurve` trunk escaped (see internals).
 5. **Check both game versions** when the change touches engine behaviour (reflection, Harmony, TreeGen):
-   rebuild and rerun EngineCheck with the 1.23.0-pre5 files.
+   rebuild and rerun EngineCheck with the 1.23.0-rc.1 files.
 6. **Hand the zip to the user for an in-game test.**
    - Cloud session: copy `bin/RealisticTreeHeights_<version>.zip` to `/mnt/project-files/realistic-tree-heights/`,
      then into the user's `VintagestoryData/Mods` folder with the device tools.
@@ -52,7 +52,7 @@ The loop for every change to the mod or its numbers. Repeat steps 2 to 5 until t
 
 ## Check
 
-- Build succeeds on 1.22.7 (and 1.23.0-pre5 when engine behaviour is involved).
+- Build succeeds on 1.22.7 (and 1.23.0-rc.1 when engine behaviour is involved).
 - EngineCheck shows no runaway trees, and medians match targets (heights within about 10%).
 - The user has tried it in game, or the PR says plainly that nobody has yet.
 - `handoff/STATUS.md` says what you did and what's still open.

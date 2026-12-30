@@ -28,14 +28,14 @@ public class WillowGenerator : OwnTreeGenerator
 {
     /// <summary>Height in blocks of a tree at the median worldgen size.</summary>
     public const float TypicalHeight = 14f;
-    private static readonly float TypicalSize = Defaults.TypicalSizes["game:willow"] * Defaults.Vanilla["game:willow"].SizeMultiplier;
+    private static readonly float TypicalSize = Defaults.TypicalSizes["game:weepingwillow"] * Defaults.Vanilla["game:weepingwillow"].SizeMultiplier;
 
     /// <summary>Null if the game's willow can't be read (another mod's generator, or a renamed field).</summary>
     public static WillowGenerator TryCreate(ITreeGenerator original, TreeGenConfig cfg, float heightScale, float crownScale = 1f, int[] branchIds = null)
     {
         if (original is not TreeGen || cfg?.treeBlocks == null) return null;
         var b = cfg.treeBlocks;
-        // 1.22.x has no topLeavesBlockId, and no willow either; use branchy leaves where it is missing.
+        // 1.22.x has no topLeavesBlockId, and no weeping willow either; use branchy leaves where it is missing.
         int top = typeof(TreeGenBlocks).GetField("topLeavesBlockId")?.GetValue(b) is int t && t > 0 ? t : b.leavesBranchyBlockId;
         if (b.logBlockId <= 0 || b.leavesBlockId <= 0 || top <= 0) return null;
         return new WillowGenerator(cfg, ForestFloorOf(original), heightScale, crownScale, b.logBlockId, b.leavesBlockId, top) { branchIds = branchIds };

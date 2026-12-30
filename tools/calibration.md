@@ -47,7 +47,7 @@ trees came out taller than their target. The third column below is 0.5.0 measure
 | truemulga | 10 | 10 / 15 / 18 | 10 / 15 / 17 | 3 / 5 / 5 | 7 -> 17 |
 | vineykapok | 25 | 29 / 45 / 50 | 24 / 37 / 42 | 5 / 9 / 10 | 46 -> 136 |
 | walnut | 25 | 36 / 47 / 49 | 25 / 32 / 33 | 16 / 20 / 21 | 365 -> 609 |
-| willow | 12.5 | 18 / 24 / 25 | 11 / 16 / 17 | 10 / 14 / 15 | 136 -> 258 |
+| willow (weeping, before 1.23.0-rc.1) | 12.5 | 18 / 24 / 25 | 11 / 16 / 17 | 10 / 14 / 15 | 136 -> 258 |
 
 `dwarfbirch` and `sugarmaplesmall` are shrubs and stay as they are. `deadacacia` has acacia's factor, `deadkapok`'s target keeps
 the snag below the living canopy.
@@ -213,6 +213,20 @@ grew 0 to 26 red mangroves in fresh water.
 | englishoak (other mod: sizeMultiplier 1.6, widthloss 0.08) | 20 / 27 / 30 | 24 / 33 / 37 | 1068 -> 1345 |
 | scotspine (other mod: sizeMultiplier 1.3, widthloss 0.044) | 25 / 37 / 48 | 29 / 42 / 55 | 171 -> 187 |
 | redwoodpine (other mod: sizeMultiplier 1.82, widthloss 0.03) | 45 / 69 / 94 | 73 / 111 / 149 | 410 -> 529 |
+
+### The two willows (0.11.3)
+
+1.23.0-rc.1 renamed the old willow to `weepingwillow` and added the black willow as `willow`. EngineCheck, 300 trees (60 with slim branches),
+on rc.1. The weeping willow only grows from planted seeds, so it is measured at a sapling's sizes (0.6 to 1.1).
+
+| Generator | Target height | Height, median / p90 / max | Unmodded | Factor | Crown, heights only -> with widths | Crown factor | Blocks per tree |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| weepingwillow (game's generator) | 12.5 | 11 / 17 / 19 | 7 / 11 / 12 | 1.29 | 7 -> 15 | 2.27 | 546 |
+| weepingwillow (mod generator) | 10-15 | 13 / 19 / 21 | - | - | 15 | - | 473 |
+| willow (black willow) | 20 | 19 / 26 / 28 | 15 / 21 / 23 | 1.23 | 10 -> 13 | 1.32 | 647 |
+
+Chopping leaves 4.8 / 8.2% (median / p90) of a weeping willow and 0.2 / 0.6% of a black willow, both with slim branches. The game's own weeping willow
+leaves 28 / 60%. The rows for `willow` in the tables above are the weeping willow of the pre-releases.
 
 # Earlier measurements
 

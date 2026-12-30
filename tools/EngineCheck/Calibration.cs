@@ -34,7 +34,7 @@ public static class Calibration
 
         foreach (var name in sizes.All.Keys.Where(k => widths["typicalSize"][k] != null && !NewTrees.Contains("game:" + k)))
             widths["typicalSize"][name] = sizes.Median(name);
-        widths["typicalSize"]["oldkapok"] = sizes.Median("oldkapok");
+        foreach (var name in new[] { "oldkapok", "weepingwillow" }) widths["typicalSize"][name] = sizes.Median(name); // not in worldgen
         foreach (var kv in (JObject)widths["typicalSize"]) Defaults.TypicalSizes["game:" + kv.Key] = (float)kv.Value;
 
         var mod = typeof(RealisticTreeHeightsModSystem);
@@ -79,7 +79,7 @@ public static class Calibration
             if (heights.ContainsKey(name)) factors[name] = h;
             if (crowns.ContainsKey(name)) widths["crown"][name] = c;
             // The mod grows these two with its own generators: copy their crown medians from the table EngineCheck prints.
-            if (name != "englishoak" && name != "willow") widths["crownWidth"][name] = m.crown;
+            if (name != "englishoak" && name != "weepingwillow") widths["crownWidth"][name] = m.crown;
         }
         foreach (var kv in same) factors[kv.Key] = factors[kv.Value];
         File.WriteAllText(factorsFile, JsonConvert.SerializeObject(factors, Formatting.Indented) + "\n");

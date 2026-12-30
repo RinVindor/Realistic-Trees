@@ -59,7 +59,7 @@ foreach (var file in Directory.GetFiles(Path.Combine(wg, "treegen"), "*.json").O
     modType.GetMethod("ShapeAfterWidths", BindingFlags.NonPublic | BindingFlags.Static).Invoke(null, new object[] { new AssetLocation("game", name), c });
     var w = Measure(c, name, sizes, n);
     medians[name] = w.med;
-    if (name != "englishoak" && name != "willow") crownMedians[name] = w.crown;
+    if (name != "englishoak" && name != "weepingwillow") crownMedians[name] = w.crown;
     widthRows.Add($"| {name} | {s.med} -> {w.med} | {s.crown} -> {w.crown} | {s.baseMed} ({s.baseMax}) -> {w.baseMed} ({w.baseMax}) | {w.core} | {s.blocks} -> {w.blocks} |");
 }
 Console.WriteLine();
@@ -72,12 +72,12 @@ Console.WriteLine("| --- | --- | --- | --- | --- | --- |");
 foreach (var row in widthRows) Console.WriteLine(row);
 Console.WriteLine();
 
-// The mod's own generators (replace the game's when RealisticShapes is on). Willow is 1.23 only.
+// The mod's own generators (replace the game's when RealisticShapes is on). The weeping willow is 1.23 only.
 var ownRows = new List<string>();
 var branchBlocks = BranchCheck.Blocks(tools, "oak");
 foreach (var (name, label, create) in new (string, string, System.Func<ITreeGenerator, TreeGenConfig, OwnTreeGenerator>)[]
 {
-    ("willow", "mod generator", (g, c) => WillowGenerator.TryCreate(g, c, 1f)),
+    ("weepingwillow", "mod generator", (g, c) => WillowGenerator.TryCreate(g, c, 1f)),
     ("englishoak", "mod generator, SlimBranches off", (g, c) => OakGenerator.TryCreate(g, c, 1f)),
     ("englishoak", "mod generator", (g, c) => OakGenerator.TryCreate(g, c, 1f, 1f, BranchCheck.Ids(branchBlocks))), // last: spacing uses this one's crown
 })
@@ -142,12 +142,12 @@ var failures = new List<string>();
     {
         ("englishoak", "oak", null), ("englishoak", "oak", (g, c) => OakGenerator.TryCreate(g, c, 1f)),
         ("englishoak", "oak", (g, c) => OakGenerator.TryCreate(g, c, 1f, 1f, BranchCheck.Ids(branchBlocks))),
-        ("willow", "willow", null), ("willow", "willow", (g, c) => WillowGenerator.TryCreate(g, c, 1f)),
+        ("weepingwillow", "willow", null), ("weepingwillow", "willow", (g, c) => WillowGenerator.TryCreate(g, c, 1f)),
     })
     {
         string file = Path.Combine(wg, "treegen", name + ".json");
         if (!File.Exists(file)) continue;
-        var types = ChopCheck.Blocks(vs, wood);
+        var types = ChopCheck.Blocks(vs, wood, wood == "willow" ? name : null);
         var c = Load(file);
         ChopCheck.Resolve(c, types);
         if (wood == "oak") foreach (var kv in branchBlocks) types[kv.Key] = kv.Value;
@@ -213,6 +213,13 @@ foreach (var (name, crown) in crownMedians)
     if (kept.Generators["englishoak"] != Defaults.Factors["game:englishoak"] || kept.CrownFactors["game:willow"] != Defaults.CrownFactors["game:willow"]) failures.Add("A 1.0 from an older config file isn't set back to the default");
     if (kept.Generators["somemod:tree"] != 1f || kept.Generators["game:dwarfbirch"] != 1f) failures.Add("A 1.0 that isn't the old option is overwritten");
     if (kept.Generators["game:walnut"] != 2.26f) failures.Add("Old defaults are updated again in a newer config file");
+
+    // The willow became the weeping willow: a player's own value goes along, an old default doesn't stay on the black willow.
+    var willow = new TreeHeightConfig { ConfigVersion = 2 };
+    willow.Generators["willow"] = 1.4f; willow.Generators.Remove("game:willow"); willow.CrownFactors["game:willow"] = 1.71f; willow.TrunkDiameters["game:willow"] = 1.3f;
+    update.Invoke(null, new object[] { api, willow });
+    if (Math.Abs(willow.Generators["game:weepingwillow"] / Defaults.Factors["game:weepingwillow"] - 1.4f / 0.98f) > 0.01f || willow.Generators.ContainsKey("willow") || willow.Generators["game:willow"] != Defaults.Factors["game:willow"]) failures.Add("A player's own willow height isn't moved to the weeping willow");
+    if (willow.CrownFactors["game:weepingwillow"] != Defaults.CrownFactors["game:weepingwillow"] || willow.CrownFactors["game:willow"] != Defaults.CrownFactors["game:willow"] || willow.TrunkDiameters.ContainsKey("game:willow")) failures.Add("The weeping willow's old defaults stay on the black willow");
 }
 
 // 1.0 is a factor like any other, so GlobalMultiplier applies to it; only the shrubs the mod doesn't change are skipped.
@@ -259,12 +266,12 @@ foreach (var (name, crown) in crownMedians)
         ChopCheck.Resolve(c, types);
         c.treeBlocks.otherLogBlockCode = null; // a resin log fells like a plain one, and isn't among these blocks
         foreach (string step in new[] { "Scale", "ShapeBeforeWidths", "ApplyWidths", "ShapeAfterWidths" })
-            if (name != "willow") modType.GetMethod(step, BindingFlags.NonPublic | BindingFlags.Static).Invoke(null, new object[] { new AssetLocation("game", name), c });
+            if (name != "weepingwillow") modType.GetMethod(step, BindingFlags.NonPublic | BindingFlags.Static).Invoke(null, new object[] { new AssetLocation("game", name), c });
         var branches = BranchCheck.Blocks(tools, wood);
         foreach (var kv in branches) types[kv.Key] = kv.Value;
         var ids = BranchCheck.Ids(branches);
-        ITreeGenerator before = new TreeGen(c, 0, Floor()), slim = name == "willow" ? WillowGenerator.TryCreate(before, c, 1f, 1f, ids) : SlimTreeGenerator.TryCreate(before, c, ids);
-        if (name == "willow") before = WillowGenerator.TryCreate(before, c, 1f);
+        ITreeGenerator before = new TreeGen(c, 0, Floor()), slim = name == "weepingwillow" ? WillowGenerator.TryCreate(before, c, 1f, 1f, ids) : SlimTreeGenerator.TryCreate(before, c, ids);
+        if (name == "weepingwillow") before = WillowGenerator.TryCreate(before, c, 1f);
         all.Add(new(name, slim, before, types, q => sizes.Draw(name, q), false));
     }
     foreach (var sp in NewTrees.All)

@@ -1,6 +1,6 @@
 # Status
 
-Updated 2026-12-25. Update this file at the end of every session.
+Updated 2026-12-30. Update this file at the end of every session.
 
 ## Versions
 
@@ -16,6 +16,7 @@ Updated 2026-12-25. Update this file at the end of every session.
 | 0.11.0 | 2026-12-25 | Sugi, hinoki, momi fir and giant sequoia have their own wood, leaves, seeds and saplings, as the mangroves do (`src/AddedWood.cs`, which was `MangroveWood.cs`). Tree shapes unchanged |
 | 0.10.1 | 2026-12-25 | For 1.23.0-pre5: names for the mangrove pans and windmill sails, and slim branches drop seeds as often as the game's branchy leaves (they gave 5% for every species). No code change |
 | 0.11.2 | 2026-12-26 | A factor of 1.0 no longer means "keep the game's own tree" (user's call: the mod's trees should be the only ones). Config files with such values go back to the defaults once (`ConfigVersion` 2) |
+| 0.11.3 | 2026-12-30 | For 1.23.0-rc.1: the mod's willow generator now grows `weepingwillow`, the new black willow (`willow`) has its own factors, `IfAboveSize` works with slim branches, black willow trunks fall together, the weeping willow's leaves fall with it, and names and seed chances follow rc.1. `ConfigVersion` 3 |
 | 0.10.0 | 2026-12-24 | `SlimBranches` for every species with limbs, the added species and other mods' trees too (`src/SlimTreeGenerator.cs`). Heights and crowns unchanged |
 | 0.9.0 | 2026-12-24 | `SlimBranches` (on by default): the English oak has slim branch blocks to stand on and jump between, and a full-width trunk for two thirds of its height (`src/TreeBranch.cs`, `src/SlimLimbs.cs`). The user picked this shape from a 3D concept, for branch jumping in their Shinobi Arts mod |
 | 0.8.0 | 2026-12-24 | The mangroves have their own wood, leaves, seeds and saplings (`src/MangroveWood.cs`, now `src/AddedWood.cs`; `tools/gen_wood.py`), and their logs make tannin. Players now need the mod too. Built on 0.7.0 |
@@ -26,7 +27,7 @@ Updated 2026-12-25. Update this file at the end of every session.
 | 0.4.0 | 2026-12-17 | Own English oak generator (`src/OakGenerator.cs`): short trunk, heavy twisting limbs, broad lumpy crown about as wide as tall. Shared base `src/OwnTreeGenerator.cs`; willow output unchanged |
 | 0.3.0 | 2026-12-16 | Own willow generator (`src/WillowGenerator.cs`) replaces the game's willow: short trunk, arching limbs, domed crown, hanging curtains. User chose this over voxelized 3D models or more TreeGen tuning |
 
-Zips are in `/mnt/project-files/realistic-tree-heights/`. `main` is at 0.11.2 (the 0.11.1 zip was an early build without the conifer woods: don't use it).
+Zips are in `/mnt/project-files/realistic-tree-heights/`. `main` is at 0.11.2; 0.11.3 is on `claude/project-thread-et93c9` (the 0.11.1 zip was an early build without the conifer woods: don't use it).
 
 ## Verified
 
@@ -34,7 +35,13 @@ Zips are in `/mnt/project-files/realistic-tree-heights/`. `main` is at 0.11.2 (t
 - 1.23.0-pre5 (2026-12-25): the game's tree code is identical to pre4. EngineCheck passes, and a pre5 server grew every species and
   generated 441 chunk columns with no errors that a server without the mod doesn't have.
 
+- 1.23.0-rc.1 (2026-12-30): EngineCheck (300 trees) passes there and on 1.22.7 with 0.11.3. Servers of both versions grew every species and generated over
+  300 chunk columns each, with no errors that an rc.1 server without the mod doesn't have. Each added wood has every block and item its kin has (clothes aside).
+
 ## Open
+
+- 0.11.3 willows: not seen in the game client. The black willow aims at 20 m tall and 13 m wide (Wikipedia: 10-30 m; NC State: 70-80 ft, 30-60 ft wide).
+  With slim branches it has few places to land on: its limbs are short and thin.
 
 - 0.9.0 slim oak: the user tried it in game with Shinobi Arts 0.106.1 (87 leaps landed) and said it looks solid.
 - 0.10.0 slim branches on the other species: EngineCheck passes on 1.22.7 and 1.23.0-pre4, and servers of both versions grew every

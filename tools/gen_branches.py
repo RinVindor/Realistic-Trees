@@ -57,11 +57,11 @@ def directions():
     return d
 
 
-# Chance of a seed per thin branch: the same as the game's branchy leaves (blocktypes/plant/leaves/branchy.json in 1.23.0-pre5),
+# Chance of a seed per thin branch: the same as the game's branchy leaves (blocktypes/plant/leaves/branchy.json in 1.23.0-rc.1),
 # which the slim branches replace. The added conifers have the chance of their SeedKin in src/AddedWood.cs; mangroves and
 # other mods' woods get the game's general value.
 SEEDS = {"*-pine-*": 0.12, "*-acacia-*": 0.12, "*-larch-*": 0.025, "*-crimsonkingmaple-*": 0.0325, "*-redwood-*": 0.004,
-         "*-ebony-*": 0.01, "*-purpleheart-*": 0.01, "*-willow-*": 0.004,
+         "*-ebony-*": 0.01, "*-purpleheart-*": 0.01, "*-willow-*": 0.025,
          "*-sugi-*": 0.025, "*-hinoki-*": 0.025, "*-momifir-*": 0.025, "*-giantsequoia-*": 0.004, "*": 0.05}
 
 

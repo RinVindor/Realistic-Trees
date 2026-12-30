@@ -38,23 +38,24 @@ public static class ChopCheck
         var leaves = JObject.Parse(File.ReadAllText(Path.Combine(dir, "plant/leaves/normal.json")));
         var branchy = JObject.Parse(File.ReadAllText(Path.Combine(dir, "plant/leaves/branchy.json")));
         if (AddedWood.Woods.Any(w => w.Code == wood)) foreach (var file in new[] { log, leaves, branchy }) AddedWood.AddTwins(file);
+        foreach (var file in new[] { leaves, branchy }) AddedWood.JoinWeepingWillow(file);
         leafWood ??= wood; // the crimson king maple has maple logs with leaves of their own
         var d = new Dictionary<int, Block> { [0] = new Block { BlockId = 0, Code = new AssetLocation("air"), Replaceable = 9999, BlockMaterial = EnumBlockMaterial.Air } };
-        void Add(int id, string code, JObject file, EnumBlockMaterial mat) => d[id] = new Block
+        void Add(int id, string code, JObject file, EnumBlockMaterial mat, string ownWood) => d[id] = new Block
         {
             BlockId = id, Code = new AssetLocation(code), BlockMaterial = mat, Replaceable = mat == EnumBlockMaterial.Wood ? 500 : 700,
             Attributes = new JsonObject(new JObject
             {
-                ["treeFellingGroupCode"] = ((string)ByType(file, "treeFellingGroupCode", code))?.Replace("{wood}", wood),
+                ["treeFellingGroupCode"] = ((string)ByType(file, "treeFellingGroupCode", code))?.Replace("{wood}", ownWood),
                 ["treeFellingGroupSpreadIndex"] = ByType(file, "treeFellingGroupSpreadIndex", code)
             })
         };
-        Add(1, $"log-grown-{wood}-ud", log, EnumBlockMaterial.Wood);
+        Add(1, $"log-grown-{wood}-ud", log, EnumBlockMaterial.Wood, wood);
         for (int i = 0; i <= 7; i++)
         {
             string n = i == 0 ? "" : i.ToString();
-            Add(i == 0 ? 2 : 10 + i, $"leaves-grown{n}-{leafWood}", leaves, EnumBlockMaterial.Leaves);
-            Add(i == 0 ? 3 : 20 + i, $"leavesbranchy-grown{n}-{leafWood}", branchy, EnumBlockMaterial.Leaves);
+            Add(i == 0 ? 2 : 10 + i, $"leaves-grown{n}-{leafWood}", leaves, EnumBlockMaterial.Leaves, leafWood);
+            Add(i == 0 ? 3 : 20 + i, $"leavesbranchy-grown{n}-{leafWood}", branchy, EnumBlockMaterial.Leaves, leafWood);
         }
         return d;
     }
