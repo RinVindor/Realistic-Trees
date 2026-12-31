@@ -1,4 +1,4 @@
-# Realistic Tree Heights
+# Realistic Tree
 
 > **Agents and new contributors:** start with the handoff kit in [`handoff/CONTEXT.md`](handoff/CONTEXT.md)
 > (also linked from [`AGENTS.md`](AGENTS.md)). It covers how the repo is organised (ICM), first-session
