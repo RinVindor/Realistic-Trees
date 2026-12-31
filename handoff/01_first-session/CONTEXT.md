@@ -19,7 +19,15 @@ Run this once per new session or machine, until `dotnet build` works. Skip it if
      (works on the default cloud image; checked 2026-12-15, SDK 10.0.116).
    - Windows: install the .NET 10 SDK from Microsoft.
 3. **Install the Python dependency** for the simulator tools: `pip install json5`.
-4. **Get the game DLLs.** The build needs these files from a Vintage Story install, keeping the same
+4. **Get the game DLLs.** In a cloud session, download the dedicated servers: they hold everything below, and the user's PC isn't
+   needed (checked 2026-12-31). The network must allow `cdn.vintagestory.at`.
+   ```
+   for p in stable/vs_server_linux-x64_1.22.7 unstable/vs_server_linux-x64_1.23.0-rc.1; do
+     v=${p##*_}; mkdir -p ~/vs-$v
+     curl -sSfL https://cdn.vintagestory.at/gamefiles/$p.tar.gz | tar xz -C ~/vs-$v
+   done
+   ```
+   Servers have no textures; those are only in a client install. The build needs these files from a Vintage Story install, keeping the same
    relative paths:
    ```
    VintagestoryAPI.dll
@@ -32,10 +40,10 @@ Run this once per new session or machine, until `dotnet build` works. Skip it if
    assets/survival/worldgen/     (EngineCheck and the Python tools read treegen files here)
    ```
    - On the user's Windows PC the build finds them itself (see `environment.md` for the folder).
-   - In a cloud session, copy them from the user's PC with the device folder tools into a local folder
-     such as `~/vs-1.22.7/`, keeping the layout above. `environment.md` says which folders are already
-     granted. The install root (where the DLLs are) may need a one-time folder request: ask for it read
-     only and for the exact version folder. Don't commit the DLLs.
+   - If the download is blocked, copy them from the user's PC with the device folder tools into a local folder
+     such as `~/vs-1.22.7/`, keeping the layout above. The install root (where the DLLs are) may need a one-time
+     folder request: ask for it read only and for the exact version folder.
+   - Don't commit the DLLs.
    - Do this for 1.22.7 first. Add 1.23.0-rc.1 only when the task touches version differences.
 5. **Build once:** `dotnet build -c Release -p:VintageStoryPath=$HOME/vs-1.22.7`
    (or `export VINTAGE_STORY=...` once and leave the flag off).

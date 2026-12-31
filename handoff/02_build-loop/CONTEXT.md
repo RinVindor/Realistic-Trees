@@ -24,16 +24,16 @@ The loop for every change to the mod or its numbers. Repeat steps 2 to 5 until t
      Never edit `src/Defaults.cs` by hand.
 3. **Build:** `dotnet build -c Release -p:VintageStoryPath=<vs>`. Fix warnings you introduced.
 4. **Verify with the real engine:**
-   `cd tools/EngineCheck && dotnet run -c Release -p:VintageStoryPath=<vs> -- <vs> 300` (about 30 s).
+   `cd tools/EngineCheck && dotnet run -c Release -p:VintageStoryPath=<vs> -- <vs> 300` (a bit over a minute).
    It exits with an error if a median height is off its target, a crown doesn't match the one spacing uses, the
    game's tree sizes have changed, or chopping one of the mod's own trees leaves part of it standing.
    Compare with `tools/calibration.md`. If the numbers changed on purpose, paste the new tables into
    `tools/calibration.md` and update the README tables that quote them. Watch for runaway trunks:
    any max height in the hundreds or thousands means a `widthlossCurve` trunk escaped (see internals).
 5. **Check both game versions** when the change touches engine behaviour (reflection, Harmony, TreeGen):
-   rebuild and rerun EngineCheck with the 1.23.0-rc.1 files.
+   rebuild and rerun EngineCheck with the 1.23.0-rc.1 files. To run both at once, use a copy of the repo per version: they share `bin/` and `obj/`.
 6. **Hand the zip to the user for an in-game test.**
-   - Cloud session: copy `bin/RealisticTreeHeights_<version>.zip` to `/mnt/project-files/realistic-tree-heights/`,
+   - Cloud session: copy `bin/RealisticTreeHeights_<version>.zip` to `/mnt/project-files/realistic-tree-heights/` (your own project's folder),
      then into the user's `VintagestoryData/Mods` folder with the device tools.
    - You can't delete or overwrite files there. If a zip with the same mod id is already in `Mods`,
      give the new one a distinct name (for example `RealisticTreeHeights_0.2.1-test1.zip`) and ask the user

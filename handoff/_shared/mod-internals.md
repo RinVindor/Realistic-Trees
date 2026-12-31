@@ -155,7 +155,7 @@ is the why behind the code.
   untouched, so saplings and `/wgen tree` work as before, and the mod's own generators (willow, oak) are spaced too.
 - Rule (0.4.2): skip if distance < `CrownSpacing` x (0.5 + 0.5u) x 2 x min(r_new, r_old), u random per new
   tree from the worldgen random. 0.4.1 used `CrownSpacing` x (r_new + r_old) at 0.8: user found it too sparse
-  and too even. Default 0.55 matches European old-growth medians (~340 trees/ha, ~75 large); a config still at
+  and too even. Default 0.55 was set to European old-growth medians (~340 trees/ha, ~75 large) and gives 300 and 87 since the 0.6.0 sizes; a config still at
   0.8 is reset to the new default on load.
 - Radius = `Defaults.CrownWidths` (EngineCheck crown medians with the mod applied, `crownWidth` in
   `tools/widths.json`) / 2 x size / `TypicalSizes`, times configured/default crown factor. Unknown
