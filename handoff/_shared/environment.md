@@ -23,11 +23,10 @@
 The csproj defaults `VintageStoryPath` to `%APPDATA%\Vintagestory`; on this PC pass the versioned
 folder or set `VINTAGE_STORY`.
 
-## What a cloud agent can do there (as of 2026-12-15)
+## What a cloud agent can do there
 
-- The PC is reached through the device folder tools. Already granted: `VintagestoryData` (and its
-  `Mods`), and the 1.22.7 `assets\survival` and `assets\game` folders. The 1.22.7 install root, which
-  holds the DLLs, and the 1.23 installs may need a new, read-only folder request.
+- The PC is reached through the device folder tools. Access is given per project, so
+  check the device folder list: you may have to ask for `VintagestoryData\Mods` (to hand over a zip) or, read-only, for an install folder.
 - **Add only.** An agent can copy files into `Mods` but can't delete or overwrite them. Give each test zip a
   new name and ask the user to remove old ones; two copies of the mod id in `Mods` conflict.
 - The user runs the game and does in-game tests. Ask them to; don't assume it happened.
@@ -40,5 +39,7 @@ folder or set `VINTAGE_STORY`.
   version was picked up as the mod's reference (0.4.0 found a 1.22.7 build referencing 1.23.0.0).
 - Keep game DLLs outside the repo (for example `~/vs-1.22.7/`, same layout as the install). Never commit them.
 - Built zips, source zips and git bundles for the user go in the project's shared folder
-  `/mnt/project-files/realistic-tree-heights/`.
-- Deliver changes as a branch and a PR to `RinVindor/realistic-tree-heights`.
+  `/mnt/project-files/realistic-tree-heights/`. Each Claude project has its own such folder and memory, and the user has two projects on this
+  repo: a zip or note in one can't be seen from the other. What the next agent must know goes in this repo.
+- Deliver changes as a branch and a PR to `RinVindor/realistic-tree-heights`. GitHub now shows the repo as
+  `RinVindor/Realistic-Trees`; the old name still works. If one name is refused in your session, use the other.
