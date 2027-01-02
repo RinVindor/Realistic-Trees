@@ -223,8 +223,11 @@ runs the real game code and is the source of truth when the two disagree.
 
 ## Added woods (`src/AddedWood.cs`, `assets/`, `tools/gen_wood.py`)
 
-- A server `ModSystem` at order 0.1: after JSON patches (0.05), before the game reads blocks and items (0.2). It edits the loaded
+- A `ModSystem` at order 0.1: after JSON patches (0.05), before the game reads blocks and items (0.2). It edits the loaded
   assets in memory. `worldproperties/block/wood.json` gets the added woods; most wood blocks follow from that list.
+- Only that list is edited on the client as well; everything else is server-only. Blocks and items that keep their wood in an attribute read it on each
+  side when they fill the creative inventory (bookshelves, scroll racks, antler mounts and figureheads; in 1.23 also the mechanical parts), and a click there sends
+  only a slot number. Up to 0.15.0 the client's list lacked the added woods, so every later slot gave another item.
 - Files that name woods one by one (40 in 1.22.7, 75 in 1.23.0-rc.1) get an entry per wood wherever they name its **kin** (`AddedWood.Woods`: ebony for the mangroves, redwood for the conifers), by rule:
   object keys, texts in lists, creative stacks, and `|redwood|` in `@` regular expressions. That avoids a set of JSON patches per game version.
   Only the game's own domain is edited. Skipped: clutter, clothes, loot, redwood's quarter trunks (`logsection`) and
