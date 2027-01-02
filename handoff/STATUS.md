@@ -70,7 +70,8 @@ zip without the conifer woods: don't use it.
 - 0.17.0 (2027-01-02): servers of 1.22.7 and 1.23.0-rc.1 with a stand-in that marks every other 2x2 chunk columns: no mangrove of ours on
   1341 marked columns, over 600 on the 1340 others, and the stand-in's own trees grow. 1.22.7 with Realistic World 0.9.83 (no mark yet), 384 high,
   sea at 110: coast mangroves grow at the sea, and the game picks red mangroves in shallow tropical water again (0 of 5000 before).
-  Not tested with a Realistic World that sets the mark (its 0.9.84); that one and 0.9.83 weren't out as releases.
+  With the real Realistic World 0.9.84 (its PR 78) on 1.22.7 and 1.23.0-rc.1, on a warm coast of a 384-high world (seed 217953208, around 548096, 527104):
+  all columns marked, over 720 of our mangroves grown by Realistic World on each version, none by this mod, and no kapok ones.
 - 0.15.1 on 1.22.7 and 1.23.0-rc.1 (2027-01-02): on a server of each, the creative inventory was filled a second time as a client does it (a client asset
   manager, the mod's client-side loading, the game's own code). Both lists match in every tab. With 0.15.0, rc.1 had 21,785 wrong slots in General (from slot
   305), Decorative, Items, Mechanics and Tools, and 1.22.7 had 12,152 in General and Decorative. No real client was run.

@@ -176,7 +176,8 @@ is the why behind the code.
 - **Realistic World** (the user's other mod, id `realisticrivers`) picks the mangroves' spots on its own land and grows this mod's trees there
   through `World.TreeGenerators`. It marks each such chunk column in the Terrain pass with map chunk moddata `realisticrivers:mangroves` = { 1 }, and
   only if it does grow them (agreed 2027-01-02, from its 0.9.84). `MangroveCoast` and the tree pass's red mangroves skip marked columns
-  (`IsPlantedByOther`). No mark, no skip: so the two mods can't both leave a coast bare. Don't rename the key or the generator codes on one side only.
+  (`IsPlantedByOther`). No mark, no skip: so the two mods can't both leave a coast bare.
+  On worlds with the game's own terrain it plants no mangroves and sets no mark, so this mod plants as usual. Don't rename the key or the generator codes on one side only.
 - Realistic World (0.9.81 on) also puts the sea at block 110 in worlds of any height and moves the height limits in `treengenproperties.json`. The
   species in `NewTrees` aren't in that file, so `NewTrees.HeightShare` moves theirs, from `TerraGenConfig.seaLevel`.
 - `OwnTreeGenerator.ShapeAt` lets a tree adapt to its place (water depth); `AfterPlacing` runs once its blocks are in.
