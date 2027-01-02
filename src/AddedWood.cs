@@ -6,7 +6,6 @@ using System.Text.RegularExpressions;
 using Newtonsoft.Json.Linq;
 using Vintagestory.API.Common;
 using Vintagestory.API.Datastructures;
-using Vintagestory.API.Server;
 
 namespace RealisticTreeHeights;
 
@@ -16,8 +15,10 @@ namespace RealisticTreeHeights;
 /// The files that also name woods one by one (roofs, crates, recipes, ...) are given each new wood wherever they
 /// name its <see cref="Wood.Kin"/>, the game's most similar wood. Doing that by rule instead of with JSON patches covers
 /// both game versions, whose files differ. Textures, shapes and names are in the mod's <c>assets</c> folder.
-/// Runs on the server, after JSON patches (0.05) and before the game reads its block and item files (0.2);
-/// clients get the finished blocks and items from the server.
+/// Runs after JSON patches (0.05) and before the game reads its block and item files (0.2), which it does on the server:
+/// clients get the finished blocks and items from there. The list of woods itself is extended on both sides, because blocks
+/// and items that keep their wood in an attribute (bookshelves, 1.23's gears) read it on each side to fill the creative
+/// inventory. A click there sends only a slot number, so with different lists it gives another item.
 /// </summary>
 public class AddedWood : ModSystem
 {
@@ -72,8 +73,6 @@ public class AddedWood : ModSystem
     private const string WeepingWillow = "weepingwillow", WillowLog = "willow";
     private const string LeafFiles = "blocktypes/plant/leaves/", FellingGroups = "treeFellingGroupCodeByType";
 
-    public override bool ShouldLoad(EnumAppSide forSide) => forSide == EnumAppSide.Server;
-
     public override double ExecuteOrder() => 0.1;
 
     public override void AssetsLoaded(ICoreAPI api)
@@ -84,6 +83,7 @@ public class AddedWood : ModSystem
             api.Logger.Warning("[RealisticTreeHeights] The game's list of woods couldn't be read: the added trees get wood of the game's instead of their own.");
             return;
         }
+        if (api.Side == EnumAppSide.Client) return; // the other files are only read on the server
         int files = Folders.SelectMany(f => api.Assets.GetMany(f, "game"))
             .Count(a => !SkippedFiles.Any(a.Location.Path.Contains) && Edit(api, a, a.Location.Path.EndsWith(ResinLogs) ? AddResinLogs : AddTwins));
         foreach (var a in api.Assets.GetMany(LeafFiles, "game")) if (a.ToText().Contains(WeepingWillow)) Edit(api, a, JoinWeepingWillow);

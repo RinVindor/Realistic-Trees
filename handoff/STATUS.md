@@ -16,6 +16,7 @@ Newest first. The version on `main` is the one in `modinfo.json`.
 
 | Version | Date | Contents |
 | --- | --- | --- |
+| 0.15.1 | 2027-01-02 | Clicking an item in the creative inventory gives that item again: the added woods are in the client's list of woods too, not only the server's (`src/AddedWood.cs`). Built on 0.15.0 |
 | 0.15.0 | 2027-01-02 | 0.13.0 and 0.14.0 together, in one zip. No other change |
 | 0.14.0 | 2027-01-02 | Trees from other mods get the real size of their species from a table of 138 (`src/SpeciesTable.cs`, `species.json`), whichever mod adds them; the rest are left alone (`UnknownGeneratorFactor` 2.5 -> 1, `ConfigVersion` 4). The mod's own oak and weeping willow no longer grow too tall with a mod that already enlarged them. Built on 0.12.1; 0.13.0 is the slopes work |
 | 0.13.0 | 2027-01-02 | Trunks reach the ground on slopes, and worldgen leaves out trees that would hang over a cliff (`src/TrunkFoot.cs`, `SlopeCheck.cs`). The user chose this over raising the soil or keeping the cliff trees. Built on 0.12.1 |
@@ -64,6 +65,9 @@ zip without the conifer woods: don't use it.
 
 ## Verified
 
+- 0.15.1 on 1.22.7 and 1.23.0-rc.1 (2027-01-02): on a server of each, the creative inventory was filled a second time as a client does it (a client asset
+  manager, the mod's client-side loading, the game's own code). Both lists match in every tab. With 0.15.0, rc.1 had 21,785 wrong slots in General (from slot
+  305), Decorative, Items, Mechanics and Tools, and 1.22.7 had 12,152 in General and Decorative. No real client was run.
 - 0.15.0 on 1.22.7 and 1.23.0-rc.1 (2027-01-02): EngineCheck (300 trees) passes, slopes included. A 1.22.7 server on the world where 65 of 218 wide trunks
   hung in the air had none left among 207 in the same area, and an rc.1 server had none among 123 (both with 0.13.0's code). Shrubs the mod leaves
   alone, like the small sugar maple, can still lean over a drop.
@@ -78,6 +82,7 @@ zip without the conifer woods: don't use it.
 
 **Not seen in the game client yet** (checked with EngineCheck and servers only). Ask the user how these look:
 
+- 0.15.1 creative inventory: each click should give the item that was clicked.
 - 0.14.0 trees from other mods. None of the 11 likeliest mods in the user's Mods folder adds tree generators (2027-01-02), so they need one that does.
 - 0.13.0 trunks on slopes, with and without the Rooted Forests mod (the user plays with it), in newly generated hilly land.
 - 0.12.0 vines and moss on oaks, in newly generated land with a wet climate.
