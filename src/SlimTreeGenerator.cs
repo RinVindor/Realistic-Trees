@@ -271,7 +271,7 @@ public class SlimTreeGenerator : ITreeGenerator
             bool other = id == blocks.logBlockId && resin > 0 && g.Rand.NextDouble() < resin;
             g.Ba.SetBlock(other ? blocks.otherLogBlockId : id, at);
             Moss(g, at, p);
-            Vines(g, at, p);
+            TreeGrowths.Vines(g.Ba, at, config.treeBlocks, p.vinesGrowthChance, g.Rand);
             if (outline != null) OwnTreeGenerator.MarkOutline(outline, cell.x, cell.z);
         }
         limbs.Place((cell, kind) =>
@@ -289,7 +289,7 @@ public class SlimTreeGenerator : ITreeGenerator
             var at = g.At.Set(g.Pos.X + cell.x, g.Pos.Y + cell.y, g.Pos.Z + cell.z);
             if (at.Y <= 0 || at.Y >= g.Ba.MapSizeY) continue;
             g.Ba.SetBlock(g.LeavesId, at);
-            Vines(g, at, p);
+            TreeGrowths.Vines(g.Ba, at, config.treeBlocks, p.vinesGrowthChance, g.Rand);
             if (outline != null) OwnTreeGenerator.MarkOutline(outline, cell.x, cell.z);
         }
         OwnTreeGenerator.FinishForestFloor(outline == null ? null : forestFloor, g.Ba, config, g.Pos, g.Rand, p.treesInChunkGenerated);
@@ -319,7 +319,7 @@ public class SlimTreeGenerator : ITreeGenerator
         else limbs.Add(limb.Path.GetRange(0, slim + 1));
     }
 
-    // Moss and vines as in TreeGen.PlaceBlocks.
+    // Moss as in TreeGen.PlaceBlocks.
     private void Moss(Growing g, BlockPos at, TreeGenParams p)
     {
         if (!(p.mossGrowthChance > 0f) || config.treeBlocks.mossDecorBlock == null) return;
@@ -330,20 +330,6 @@ public class SlimTreeGenerator : ITreeGenerator
             var face = BlockFacing.HORIZONTALS[side % 4];
             if (!g.Ba.GetBlock(at.AddCopy(face)).SideSolid[face.Opposite.Index]) g.Ba.SetDecor(config.treeBlocks.mossDecorBlock, at, face);
             side += g.Rand.NextInt(4);
-        }
-    }
-
-    private void Vines(Growing g, BlockPos at, TreeGenParams p)
-    {
-        if (!(p.vinesGrowthChance > 0f) || !(g.Rand.NextDouble() < p.vinesGrowthChance) || config.treeBlocks.vinesBlock == null) return;
-        var face = BlockFacing.HORIZONTALS[g.Rand.NextInt(4)];
-        var q = at.AddCopy(face);
-        float left = 1f + g.Rand.NextInt(11) * (p.vinesGrowthChance + 0.2f);
-        while (g.Ba.GetBlockId(q) == 0 && left-- > 0f)
-        {
-            var block = left <= 0f && config.treeBlocks.vinesEndBlock != null ? config.treeBlocks.vinesEndBlock : config.treeBlocks.vinesBlock;
-            block.TryPlaceBlockForWorldGen(g.Ba, q, face, g.Rand);
-            q.Down();
         }
     }
 }

@@ -250,6 +250,25 @@ foreach (var (name, crown) in crownMedians)
     BranchCheck.Run(vs, tools, OakGenerator.TryCreate(new TreeGen(c, 0, ffs), c, 1f, 1f, BranchCheck.Ids(branchBlocks)), OakGenerator.TryCreate(new TreeGen(c, 0, ffs), c, 1f), types, q => sizes.Draw("englishoak", q), failures);
 }
 
+// Vines on the oak, next to those on the game's own (stretched to the same height).
+{
+    var types = ChopCheck.Blocks(vs, "oak");
+    foreach (var kv in branchBlocks) types[kv.Key] = kv.Value;
+    ForestFloorSystem Floor() => (ForestFloorSystem)RuntimeHelpers.GetUninitializedObject(typeof(ForestFloorSystem));
+    TreeGenConfig Oak() { var o = Load(Path.Combine(wg, "treegen", "englishoak.json")); ChopCheck.Resolve(o, types); return o; }
+    var (c, tall, plain) = (Oak(), Oak(), Oak());
+    types = VineCheck.Blocks(types, c);
+    foreach (var o in new[] { tall, plain }) (o.treeBlocks.vinesBlock, o.treeBlocks.vinesEndBlock) = (c.treeBlocks.vinesBlock, c.treeBlocks.vinesEndBlock);
+    foreach (string step in new[] { "Scale", "ApplyWidths" })
+        modType.GetMethod(step, BindingFlags.NonPublic | BindingFlags.Static).Invoke(null, new object[] { new AssetLocation("game", "englishoak"), tall });
+    VineCheck.Run(new (string, ITreeGenerator, bool)[]
+    {
+        ("englishoak (game, unscaled)", new TreeGen(plain, 0, Floor()), false), ("englishoak (game, scaled)", new TreeGen(tall, 0, Floor()), false),
+        ("englishoak (mod generator, SlimBranches off)", OakGenerator.TryCreate(new TreeGen(c, 0, Floor()), c, 1f), true),
+        ("englishoak (mod generator)", OakGenerator.TryCreate(new TreeGen(c, 0, Floor()), c, 1f, 1f, BranchCheck.Ids(branchBlocks)), true),
+    }, types, q => sizes.Draw("englishoak", q), failures);
+}
+
 // Slim branches on every other species.
 {
     var all = new List<BranchCheck.Species>();
