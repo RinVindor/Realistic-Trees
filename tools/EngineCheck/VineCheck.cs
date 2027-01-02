@@ -11,7 +11,7 @@ using Vintagestory.GameContent;
 using Vintagestory.ServerMods.NoObf;
 
 /// <summary>
-/// Vines on the mod's own trees, with the game's own vine block: about as many as on the game's tree, and none that
+/// Vines and moss on the mod's own trees, with the game's own vine block: about as many as on the game's tree, and none that
 /// the game would take away again.
 /// </summary>
 public static class VineCheck
@@ -41,6 +41,7 @@ public static class VineCheck
         Block Find(AssetLocation code) => code == null ? null : all.Values.FirstOrDefault(b => b.Code.Equals(code));
         c.treeBlocks.vinesBlock = Find(c.treeBlocks.vinesBlockCode);
         c.treeBlocks.vinesEndBlock = Find(c.treeBlocks.vinesEndBlockCode);
+        c.treeBlocks.mossDecorBlock = c.treeBlocks.mossDecorCode == null ? null : new Block { BlockId = FirstVine - 1, Code = c.treeBlocks.mossDecorCode };
         return all;
     }
 
@@ -96,6 +97,29 @@ public static class VineCheck
                 if (chance >= 0.12f && blocks[30] == 0) failures.Add($"{name}: no vines at chance {chance}");
             }
         Console.WriteLine();
+    }
+
+    /// <summary>Moss in a typical wet climate: on most trunks, only on logs, and never between two logs.</summary>
+    public static void Moss(string name, ITreeGenerator gen, Dictionary<int, Block> types, System.Func<Random, float> size, List<string> failures)
+    {
+        var rnd = new Random(1);
+        var faces = new List<int>(); int bare = 0, wrong = 0;
+        for (int i = 0; i < 60; i++)
+        {
+            var ba = DispatchProxy.Create<IBlockAccessor, BlockWorld>();
+            var w = (BlockWorld)(object)ba;
+            w.Types = types;
+            gen.GrowTree(ba, new BlockPos(5000, 100, 5000, 0), new TreeGenParams { size = size(rnd), skipForestFloor = true, mossGrowthChance = 0.5f }, new NormalRandom(i + 1));
+            var mossy = w.Decor.Distinct().ToList();
+            faces.Add(mossy.Count);
+            if (mossy.Count == 0) bare++;
+            wrong += mossy.Count(d => !w.Placed.TryGetValue((d.x, d.y, d.z), out int id) || id != 1
+                || w.Placed.TryGetValue((d.x + d.face.Normali.X, d.y, d.z + d.face.Normali.Z), out int next) && next == 1);
+        }
+        faces.Sort();
+        Console.WriteLine($"Moss on {name} at chance 0.5: {faces[30]} log sides per tree (median), {bare} of 60 trees without any.");
+        if (wrong > 0) failures.Add($"{name}: {wrong} patches of moss that aren't on an open side of a log");
+        if (bare > 6) failures.Add($"{name}: {bare} of 60 trees have no moss");
     }
 
     /// <summary>Always 0, so the game's one-in-ten chance to look at a vine always comes up.</summary>

@@ -270,7 +270,7 @@ public class SlimTreeGenerator : ITreeGenerator
             var at = g.At.Set(g.Pos.X + cell.x, g.Pos.Y + cell.y, g.Pos.Z + cell.z);
             bool other = id == blocks.logBlockId && resin > 0 && g.Rand.NextDouble() < resin;
             g.Ba.SetBlock(other ? blocks.otherLogBlockId : id, at);
-            Moss(g, at, p);
+            TreeGrowths.Moss(g.Ba, at, config.treeBlocks, p, g.Rand);
             TreeGrowths.Vines(g.Ba, at, config.treeBlocks, p.vinesGrowthChance, g.Rand);
             if (outline != null) OwnTreeGenerator.MarkOutline(outline, cell.x, cell.z);
         }
@@ -317,19 +317,5 @@ public class SlimTreeGenerator : ITreeGenerator
         if (slim == 0) return;
         if (limb.Stem) limbs.Add(limb.Path.GetRange(0, slim + 1), 12, 8);
         else limbs.Add(limb.Path.GetRange(0, slim + 1));
-    }
-
-    // Moss as in TreeGen.PlaceBlocks.
-    private void Moss(Growing g, BlockPos at, TreeGenParams p)
-    {
-        if (!(p.mossGrowthChance > 0f) || config.treeBlocks.mossDecorBlock == null) return;
-        double roll = g.Rand.NextDouble();
-        int side = p.hemisphere != EnumHemisphere.North ? 2 : 0;
-        for (int i = 2; i >= 0 && !(roll > p.mossGrowthChance * i); i--)
-        {
-            var face = BlockFacing.HORIZONTALS[side % 4];
-            if (!g.Ba.GetBlock(at.AddCopy(face)).SideSolid[face.Opposite.Index]) g.Ba.SetDecor(config.treeBlocks.mossDecorBlock, at, face);
-            side += g.Rand.NextInt(4);
-        }
     }
 }

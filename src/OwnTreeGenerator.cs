@@ -163,16 +163,18 @@ public abstract class OwnTreeGenerator : ITreeGenerator
         if (outline != null) FinishForestFloor(forestFloor, ba, config, pos, rand, treeGenParams.treesInChunkGenerated);
     }
 
-    /// <summary>Hangs vines on the finished tree, if its treegen file has them (the oak's does).</summary>
+    /// <summary>Moss on the trunk and vines on the finished tree, if its treegen file has them (the oak: both; the weeping willow: moss).</summary>
     private void Overgrow(IBlockAccessor ba, BlockPos pos, List<((int x, int y, int z) cell, int kind)> placed, TreeGenParams treeGenParams, IRandom rand)
     {
         var b = config.treeBlocks;
         float vines = b.vinesBlock == null ? 0f : treeGenParams.vinesGrowthChance;
-        if (!(vines > 0f)) return;
+        float moss = b.mossDecorBlock == null ? 0f : treeGenParams.mossGrowthChance;
+        if (!(vines > 0f) && !(moss > 0f)) return;
         var p = new BlockPos(pos.dimension);
         foreach (var (cell, kind) in placed)
         {
             p.Set(pos.X + cell.x, pos.Y + 1 + cell.y, pos.Z + cell.z);
+            if (kind == Log) TreeGrowths.Moss(ba, p, b, treeGenParams, rand);
             if (kind == Leaf) TreeGrowths.VinesUnderLeaves(ba, p, b, vines, rand);
             else if (kind < Slim) TreeGrowths.Vines(ba, p, b, vines, rand);
         }

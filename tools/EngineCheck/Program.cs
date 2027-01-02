@@ -250,7 +250,7 @@ foreach (var (name, crown) in crownMedians)
     BranchCheck.Run(vs, tools, OakGenerator.TryCreate(new TreeGen(c, 0, ffs), c, 1f, 1f, BranchCheck.Ids(branchBlocks)), OakGenerator.TryCreate(new TreeGen(c, 0, ffs), c, 1f), types, q => sizes.Draw("englishoak", q), failures);
 }
 
-// Vines on the oak, next to those on the game's own (stretched to the same height).
+// Vines and moss on the oak, next to those on the game's own (stretched to the same height).
 {
     var types = ChopCheck.Blocks(vs, "oak");
     foreach (var kv in branchBlocks) types[kv.Key] = kv.Value;
@@ -267,6 +267,18 @@ foreach (var (name, crown) in crownMedians)
         ("englishoak (mod generator, SlimBranches off)", OakGenerator.TryCreate(new TreeGen(c, 0, Floor()), c, 1f), true),
         ("englishoak (mod generator)", OakGenerator.TryCreate(new TreeGen(c, 0, Floor()), c, 1f, 1f, BranchCheck.Ids(branchBlocks)), true),
     }, types, q => sizes.Draw("englishoak", q), failures);
+    VineCheck.Moss("the oak", OakGenerator.TryCreate(new TreeGen(c, 0, Floor()), c, 1f, 1f, BranchCheck.Ids(branchBlocks)), types, q => sizes.Draw("englishoak", q), failures);
+
+    string file = Path.Combine(wg, "treegen", "weepingwillow.json");
+    if (File.Exists(file))
+    {
+        var w = Load(file);
+        var willow = ChopCheck.Blocks(vs, "willow", "weepingwillow");
+        ChopCheck.Resolve(w, willow);
+        willow = VineCheck.Blocks(willow, w);
+        VineCheck.Moss("the weeping willow", WillowGenerator.TryCreate(new TreeGen(w, 0, Floor()), w, 1f), willow, q => sizes.Draw("weepingwillow", q), failures);
+    }
+    Console.WriteLine();
 }
 
 // Slim branches on every other species.

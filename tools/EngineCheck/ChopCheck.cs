@@ -136,6 +136,7 @@ public class BlockWorld : DispatchProxy
 {
     public Dictionary<int, Block> Types;
     public readonly Dictionary<(int x, int y, int z), int> Placed = new();
+    public readonly List<(int x, int y, int z, BlockFacing face)> Decor = new();
 
     private int At(int x, int y, int z) => Placed.TryGetValue((x, y, z), out int id) ? id : y <= 100 ? Ground : 0;
     private const int Ground = 99;
@@ -160,6 +161,10 @@ public class BlockWorld : DispatchProxy
             case "SetBlock":
                 if (a[1] is BlockPos s) Placed[(s.X, s.Y, s.Z)] = (int)a[0];
                 return null;
+            case "SetDecor":
+                var on = (BlockPos)a[1];
+                Decor.Add((on.X, on.Y, on.Z, (BlockFacing)a[2]));
+                return true;
         }
         return m.ReturnType.IsValueType && m.ReturnType != typeof(void) ? Activator.CreateInstance(m.ReturnType) : null;
     }

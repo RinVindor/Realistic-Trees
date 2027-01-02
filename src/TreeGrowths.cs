@@ -1,5 +1,6 @@
 using Vintagestory.API.Common;
 using Vintagestory.API.MathTools;
+using Vintagestory.API.Server;
 using Vintagestory.ServerMods.NoObf;
 
 namespace RealisticTreeHeights;
@@ -12,6 +13,20 @@ internal static class TreeGrowths
 {
     /// <summary>Share of the game's chance that a leaf gets a strand under it: a crown has so many that the full chance gives twice the game's vines.</summary>
     private const float UnderLeaves = 0.5f;
+
+    /// <summary>Moss on the sides of a log, most of it on the side away from the sun.</summary>
+    public static void Moss(IBlockAccessor ba, BlockPos at, TreeGenBlocks blocks, TreeGenParams p, IRandom rand)
+    {
+        if (!(p.mossGrowthChance > 0f) || blocks.mossDecorBlock == null) return;
+        double roll = rand.NextDouble();
+        int side = p.hemisphere != EnumHemisphere.North ? 2 : 0;
+        for (int i = 2; i >= 0 && !(roll > p.mossGrowthChance * i); i--)
+        {
+            var face = BlockFacing.HORIZONTALS[side % 4];
+            if (!ba.GetBlock(at.AddCopy(face)).SideSolid[face.Opposite.Index]) ba.SetDecor(blocks.mossDecorBlock, at, face);
+            side += rand.NextInt(4);
+        }
+    }
 
     /// <summary>Now and then a strand of vines beside a block of the tree. It holds on to logs and branchy leaves, not to plain leaves.</summary>
     public static void Vines(IBlockAccessor ba, BlockPos at, TreeGenBlocks blocks, float chance, IRandom rand)
