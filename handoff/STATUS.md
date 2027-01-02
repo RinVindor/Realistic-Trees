@@ -1,10 +1,10 @@
 # Status
 
-Updated 2026-12-31. Update this file at the end of every session.
+Updated 2027-01-02. Update this file at the end of every session.
 
 ## Start here
 
-- `main` is 0.11.3 (PR #24) and holds all finished work. No feature branch has anything `main` lacks, so branch from `main`.
+- `main` holds all finished work. No feature branch has anything `main` lacks, so branch from `main`.
 - 2026-12-31: a fresh cloud session followed stage 01 with the server downloads. `main` built without warnings against 1.22.7 and
   1.23.0-rc.1, and EngineCheck (300 trees) passed on both.
 - Nothing is half-done. What's left is the user's look in game (Open, below) and whatever they ask for next.
@@ -16,7 +16,9 @@ Newest first. The version on `main` is the one in `modinfo.json`.
 
 | Version | Date | Contents |
 | --- | --- | --- |
+| 0.12.1 | 2027-01-02 | 0.12.0 with 0.11.4's `modinfo.json` fix. A test zip of 0.12.0 without it went to the user |
 | 0.12.0 | 2027-01-02 | The oak has vines and trunk moss, the weeping willow trunk moss (`src/TreeGrowths.cs`), at the game's chances. Check for both in EngineCheck (`VineCheck.cs`) |
+| 0.11.4 | 2027-01-02 | No more "This mod requests game version 1.22.0" warning in the 1.23 mod list: `modinfo.json` asks for game `*`. No code change |
 | 0.11.3 | 2026-12-30 | For 1.23.0-rc.1: the mod's willow generator now grows `weepingwillow`, the new black willow (`willow`) has its own factors, `IfAboveSize` works with slim branches, black willow trunks fall together, the weeping willow's leaves fall with it, and names and seed chances follow rc.1. `ConfigVersion` 3 |
 | 0.11.2 | 2026-12-26 | A factor of 1.0 no longer means "keep the game's own tree" (user's call: the mod's trees should be the only ones). Config files with such values go back to the defaults once (`ConfigVersion` 2) |
 | 0.11.0 | 2026-12-25 | Sugi, hinoki, momi fir and giant sequoia have their own wood, leaves, seeds and saplings, as the mangroves do (`src/AddedWood.cs`, which was `MangroveWood.cs`). Tree shapes unchanged |
