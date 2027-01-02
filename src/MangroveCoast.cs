@@ -17,6 +17,7 @@ namespace RealisticTreeHeights;
 /// <see cref="MaxDepth"/> blocks deep and at its edge, black mangroves on the low ground behind them.
 /// The coast alternates between groves and open stretches, and stays open where the game puts a sandy beach.
 /// Fresh water in the tropics is left to the game's tree pass (see <see cref="NewTrees"/>).
+/// Both stay out of chunk columns where another mod plants these trees itself (see <see cref="IsPlantedByOther"/>).
 /// </summary>
 public class MangroveCoast
 {
@@ -27,6 +28,15 @@ public class MangroveCoast
     /// <summary>How far from salt water, in blocks, a black mangrove may stand, and how far above the water's surface.</summary>
     private static readonly int[] ShoreDistances = { 2, 5, 9 };
     private const int MaxRise = 2;
+
+    /// <summary>
+    /// The mark on a chunk column where Realistic World (mod id realisticrivers) picks the mangroves' spots and grows this
+    /// mod's trees on them. That mod sets it before the Vegetation pass, and only where it does grow them: a version that
+    /// doesn't never sets it, so one of the two mods always plants.
+    /// </summary>
+    public const string PlantedByOtherKey = "realisticrivers:mangroves";
+
+    private static int markLogged;
 
     private static readonly FieldInfo modifiersField = AccessTools.Field(typeof(GenVegetationAndPatches), "patchMod");
 
@@ -43,6 +53,7 @@ public class MangroveCoast
     {
         sapi = api;
         this.abundance = abundance;
+        markLogged = 0;
         api.Event.InitWorldGenerator(Init, "standard");
         api.Event.GetWorldgenBlockAccessor(p => blocks = p.GetBlockAccessor(true));
         api.Event.ChunkColumnGeneration(OnChunkColumn, EnumWorldGenPass.Vegetation, "standard");
@@ -70,6 +81,12 @@ public class MangroveCoast
 
     private void Plant(IChunkColumnGenerateRequest request)
     {
+        if (IsPlantedByOther(request.Chunks[0].MapChunk))
+        {
+            if (System.Threading.Interlocked.Exchange(ref markLogged, 1) == 0) sapi.Logger.Notification("[RealisticTreeHeights] Realistic World places the mangroves on its own land.");
+            return;
+        }
+
         int cx = request.ChunkX, cz = request.ChunkZ;
         var region = request.Chunks[0].MapChunk.MapRegion;
         // No sea near this chunk: nearly every chunk of most worlds ends here.
@@ -122,6 +139,30 @@ public class MangroveCoast
             if (structures && Array.Exists(modifiers, m => m.PreventPlacementAt(x, z, ModStdWorldGen.TreesHashCode))) continue;
             if (!Spacing.TryReserve(x, z, Spacing.Radius(code, size), room)) continue;
             gen.GrowTree(blocks, pos, new TreeGenParams { size = size, skipForestFloor = true }, rnd);
+        }
+    }
+
+    /// <summary>Whether another mod plants the mangroves of this chunk column (<see cref="PlantedByOtherKey"/>).</summary>
+    public static bool IsPlantedByOther(IMapChunk column) => column?.GetModdata(PlantedByOtherKey) is { Length: > 0 };
+
+    /// <summary>
+    /// Harmony postfix on WgenTreeSupplier.GetRandomGenForClimate, after <see cref="Spacing"/>'s: a mangrove the game's tree
+    /// pass picks doesn't grow where another mod plants them. The generator in the game's registry, which that mod uses, stays as it is.
+    /// </summary>
+    public static void AfterGetRandomGen(ref TreeGenInstance __result)
+    {
+        if (__result?.treeGen is { } gen && Spacing.Unwrap(gen) is MangroveGenerator) __result.treeGen = new UnlessPlantedByOther(gen);
+    }
+
+    private sealed class UnlessPlantedByOther : ITreeGenerator
+    {
+        private readonly ITreeGenerator inner;
+
+        public UnlessPlantedByOther(ITreeGenerator inner) => this.inner = inner;
+
+        public void GrowTree(IBlockAccessor blockAccessor, BlockPos pos, TreeGenParams treeGenParams, IRandom random)
+        {
+            if (!IsPlantedByOther(blockAccessor.GetMapChunkAtBlockPos(pos))) inner.GrowTree(blockAccessor, pos, treeGenParams, random);
         }
     }
 
