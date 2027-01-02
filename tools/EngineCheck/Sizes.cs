@@ -47,7 +47,7 @@ public class Sizes
         foreach (var list in new[] { "treegens", "shrubgens" })
         {
             var variants = props[list].Select(t => t.ToObject<TreeVariant>()).ToList();
-            if (list == "treegens") variants.AddRange(NewTrees.Variants(_ => 1f));
+            if (list == "treegens") variants.AddRange(NewTrees.Variants(_ => 1f, ClimateCheck.SeaLevel, ClimateCheck.WorldHeight));
             // A generator can be listed more than once; give every entry its own name to tell them apart.
             var names = variants.Select(v => v.Generator.Path).ToArray();
             for (int i = 0; i < variants.Count; i++) variants[i].Generator = new AssetLocation("game", "entry" + i);

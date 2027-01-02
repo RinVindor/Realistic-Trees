@@ -32,7 +32,8 @@ public static class NewTrees
     }
 
     // Climate is in the game's units, as in treengenproperties.json: yearly mean temperature in degrees C,
-    // rain, fertility and forest 0-255, height as a share of the world height (sea level is about 0.43).
+    // rain, fertility and forest 0-255, height as a share of the world height in a
+    // world with the game's own sea level, about 0.43 (HeightShare moves it where the sea is lower).
     // SuitabilitySizeBonus is 0: the game adds that bonus by spawn weight, which would make rare trees
     // larger than MaxSize. Size 1 is a tree of the form's TypicalHeight.
     public static readonly Species[] All =
@@ -105,11 +106,25 @@ public static class NewTrees
     public static Species Find(string key) => Array.Find(All, s => s.Code == key);
 
     /// <summary>
+    /// A share of the world's height, moved along with the sea. The game puts the sea at 43% of any world's height, but
+    /// another mod can put it lower (Realistic World: block 110 however high the world is) and then moves the limits in the
+    /// game's file, which these species aren't in. Shares below the sea keep their place between the bottom and the sea,
+    /// those above it between the sea and the top. With the game's sea level nothing changes.
+    /// </summary>
+    internal static float HeightShare(float share, int seaLevel, int worldHeight)
+    {
+        int gameLevel = (int)(0.4313725490196078 * worldHeight); // as in the game's GenTerra
+        if (worldHeight <= 0 || seaLevel <= 0 || seaLevel >= worldHeight || seaLevel == gameLevel) return share;
+        float game = gameLevel / (float)worldHeight, sea = seaLevel / (float)worldHeight;
+        return share < game ? share * sea / game : sea + (share - game) * (1 - sea) / (1 - game);
+    }
+
+    /// <summary>
     /// The variants to append to the game's worldgen tree list. <paramref name="abundance"/> is how common a
     /// species is compared with the default; 0 leaves it out (a weight of 0 would not: the game picks such a
     /// tree when nothing else fits).
     /// </summary>
-    public static List<TreeVariant> Variants(System.Func<string, float> abundance)
+    public static List<TreeVariant> Variants(System.Func<string, float> abundance, int seaLevel, int worldHeight)
     {
         var list = new List<TreeVariant>();
         foreach (var s in All)
@@ -122,7 +137,7 @@ public static class NewTrees
                 Generator = new AssetLocation(s.Code), Weight = c.Weight * Math.Min(k, 100f), Habitat = c.Habitat,
                 MinSize = c.MinSize, MaxSize = c.MaxSize, SuitabilitySizeBonus = c.SuitabilitySizeBonus,
                 MinTemp = c.MinTemp, MaxTemp = c.MaxTemp, MinRain = c.MinRain, MaxRain = c.MaxRain, MinFert = c.MinFert, MaxFert = c.MaxFert,
-                MinForest = c.MinForest, MaxForest = c.MaxForest, MinHeight = c.MinHeight, MaxHeight = c.MaxHeight,
+                MinForest = c.MinForest, MaxForest = c.MaxForest, MinHeight = HeightShare(c.MinHeight, seaLevel, worldHeight), MaxHeight = HeightShare(c.MaxHeight, seaLevel, worldHeight),
             };
             t.AfterDeserialization(default(StreamingContext)); // works out the middle and range the game compares with
             list.Add(t);

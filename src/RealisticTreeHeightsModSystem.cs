@@ -552,7 +552,7 @@ public class RealisticTreeHeightsModSystem : ModSystem
         try
         {
             if (sapi == null || ___treeGenProps?.TreeGens == null) return;
-            var added = NewTrees.Variants(Abundance);
+            var added = NewTrees.Variants(Abundance, TerraGenConfig.seaLevel, sapi.WorldManager.MapSizeY);
             added.RemoveAll(t => !sapi.World.TreeGenerators.TryGetValue(t.Generator, out var gen) || gen is not AddedTreeGenerator);
             var all = new List<TreeVariant>(___treeGenProps.TreeGens);
             all.AddRange(added);
