@@ -97,9 +97,13 @@ public static class Spacing
         float width = DefaultCrownWidth, typical = 0.758f;
         if (code != null)
         {
-            if (Defaults.CrownWidths.TryGetValue(code, out float w)) width = w;
-            if (Defaults.TypicalSizes.TryGetValue(code, out float t) && t > 0) typical = t;
-            width *= crownScale?.Invoke(code) ?? 1f;
+            if (RealisticTreeHeightsModSystem.Measured.TryGetValue(code, out var measured)) (width, typical) = measured; // another mod's tree, as it grows now
+            else
+            {
+                if (Defaults.CrownWidths.TryGetValue(code, out float w)) width = w;
+                if (Defaults.TypicalSizes.TryGetValue(code, out float t) && t > 0) typical = t;
+                width *= crownScale?.Invoke(code) ?? 1f;
+            }
         }
         // Branch lengths grow with the size roll, and so does the crown.
         return width / 2f * GameMath.Clamp(size / typical, 0.4f, 1.8f);

@@ -16,6 +16,7 @@ Newest first. The version on `main` is the one in `modinfo.json`.
 
 | Version | Date | Contents |
 | --- | --- | --- |
+| 0.14.0 | 2027-01-02 | Trees from other mods get the real size of their species from a table of 138 (`src/SpeciesTable.cs`, `species.json`), whichever mod adds them; the rest are left alone (`UnknownGeneratorFactor` 2.5 -> 1, `ConfigVersion` 4). The mod's own oak and weeping willow no longer grow too tall with a mod that already enlarged them. Built on 0.12.1; 0.13.0 is the slopes work |
 | 0.12.1 | 2027-01-02 | 0.12.0 with 0.11.4's `modinfo.json` fix. A test zip of 0.12.0 without it went to the user |
 | 0.12.0 | 2027-01-02 | The oak has vines and trunk moss, the weeping willow trunk moss (`src/TreeGrowths.cs`), at the game's chances. Check for both in EngineCheck (`VineCheck.cs`) |
 | 0.11.4 | 2027-01-02 | No more "This mod requests game version 1.22.0" warning in the 1.23 mod list: `modinfo.json` asks for game `*`. No code change |
@@ -61,6 +62,8 @@ zip without the conifer woods: don't use it.
 
 ## Verified
 
+- 0.14.0 on 1.22.7 and 1.23.0-rc.1 (2027-01-02): EngineCheck (300 trees) passes, and a server of each started with Wildcraft: Trees and Shrubs
+  (89 generators: 80 sized, 9 shrubs left alone). No chunks were generated with Wildcraft.
 - 0.11.3 on 1.22.7 and 1.23.0-rc.1 (2026-12-30): EngineCheck (300 trees) passes. Servers of both versions grew every species and generated over
   300 chunk columns each, with no errors that an rc.1 server without the mod doesn't have. Each added wood has every block and item its kin
   has (clothes aside).
@@ -70,6 +73,7 @@ zip without the conifer woods: don't use it.
 
 **Not seen in the game client yet** (checked with EngineCheck and servers only). Ask the user how these look:
 
+- 0.14.0 trees from other mods. None of the 11 likeliest mods in the user's Mods folder adds tree generators (2027-01-02), so they need one that does.
 - 0.12.0 vines and moss on oaks, in newly generated land with a wet climate.
 - 0.11.3 black willow, in newly generated land. It aims at 20 m tall and 13 m wide (Wikipedia: 10-30 m; NC State: 70-80 ft, 30-60 ft wide). Its
   limbs are short and thin, so it has few places to land on.

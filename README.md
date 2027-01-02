@@ -30,12 +30,11 @@ can make those trunks grow without end.
 
 Because it works on the loaded generators rather than on vanilla files:
 
-- **Trees from other mods are scaled too.** Any generator loaded from `worldgen/treegen/` gets the
-  `UnknownGeneratorFactor` (2.5 by default), unless you give it its own factor. Shrub-sized generators
-  (`sizeMultiplier` under 0.5) are left alone.
+- **Trees from other mods get real sizes too,** if they're a real species the mod knows (below). Shrubs, fantasy
+  trees and anything it doesn't recognise stay as their own mod made them.
 - **Other tree mods don't stack.** If another mod (for example Lakul's Enhanced Vanilla Trees) already
   changed a vanilla tree's `sizeMultiplier` or trunk `widthloss`, the factor is reduced so the tree still
-  lands near real height. Turn this off with `CompensateForOtherTreeMods: false`.
+  lands near real height. Since 0.14.0 this covers the mod's own oak and weeping willow too. Turn this off with `CompensateForOtherTreeMods: false`.
 - Saplings planted by players use the same generators, so they grow to the new heights too.
 - Already generated chunks don't change. Explore new terrain or start a new world.
 
@@ -47,8 +46,9 @@ Because it works on the loaded generators rather than on vanilla files:
 | --- | --- | --- |
 | `Enabled` | `true` | Turn the mod off without removing it. |
 | `GlobalMultiplier` | `1.0` | Multiplies every factor. `0.5` gives half of real height. |
-| `UnknownGeneratorFactor` | `2.5` | Height factor for generators with no entry in `Generators`. |
-| `UnknownMinSizeMultiplier` | `0.5` | Unknown generators with a smaller `sizeMultiplier` count as shrubs and are skipped. `0` scales all. |
+| `Species` | empty | Which real species another mod's tree is, if the mod doesn't know it or gets it wrong (below): `"somemod:sometree": "Quercus robur"`, or `"none"` to leave it alone. |
+| `UnknownGeneratorFactor` | `1.0` | Height factor for other mods' trees that aren't a species the mod knows. `1.0` leaves them alone. |
+| `UnknownMinSizeMultiplier` | `0.5` | Only with `UnknownGeneratorFactor` set: unknown generators with a smaller `sizeMultiplier` count as shrubs and are skipped. `0` scales all. |
 | `CompensateForOtherTreeMods` | `true` | See above. |
 | `LogChanges` | `true` | Write one line per scaled generator to `server-main.log`. |
 | `Generators` | vanilla table | Height factor per generator, relative to vanilla. The default gives real height; half the default gives half of it. |
@@ -67,6 +67,32 @@ Up to 0.10, `1.0` in `Generators` or `CrownFactors` was meant to keep the game's
 start of a newer version sets such values back to the default. Values for other mods' trees are kept.
 
 Changes take effect on the next world load. Check a tree in game with `/wgen tree <name> <size>`.
+
+## Trees from other mods
+
+The mod has a table of 138 real species with their height, crown width and trunk thickness
+([`species.json`](assets/realistictreeheights/config/species.json)). When the world loads, it compares the name of each
+tree another mod adds, and then the wood it's made of, with the names in that table:
+
+- **A known species** gets its real height, crown and trunk, whichever mod adds it. The mod grows 15 test trees in memory and
+  adjusts until their median fits. With 89 trees added, that takes about 3 seconds per start.
+- **A young tree** (`thinbirch`, `smallpine`) gets 60% of its species' size. Saplings (`...fromsapling`) get the full size.
+- **Shrubs, fantasy trees and unknown names** aren't changed, except that they can get slim branches.
+
+`server-main.log` says what it did with each tree, for example `somemod:kauri: Agathis australis (by its name), height x5.09,
+crown x4, ...`. If a name is wrong or unknown, set it under `Species` in the config, for example
+`"somemod:moonbeech": "Fagus sylvatica"` or `"somemod:moonbeech": "none"`. A factor under `Generators` or `CrownFactors` and a
+`TrunkDiameters` entry of your own win over the table.
+
+Limits:
+
+- Heights come from the source named for each species. Most crown widths, and some trunks, are estimates from the
+  tree's height and form, because sources rarely give them.
+- The mod stretches the other mod's tree and doesn't redraw it. Crowns that come from leaning trunks can't be narrowed, and
+  a few that would grow branches without end stay narrower than real.
+- Only trees built with the game's own generator can change. A tree that a mod grows with code of its own stays as it is.
+
+Checked with Wildcraft: Trees and Shrubs: 80 of its 89 generators were recognised and sized, and 9 shrubs left alone.
 
 ## Default factors
 
@@ -383,5 +409,6 @@ drop it in `VintagestoryData/Mods`.
   `dotnet run -c Release -p:VintageStoryPath=<game folder> -- <game folder> [samples]`
   With `calibrate [more game folders]` after the sample count it instead measures the sizes worldgen gives
   (`sizes.json`) and works out `factors.json` and `widths.json` from the targets, in about two minutes.
-  (needs `Lib/protobuf-net.dll` and `Mods/VSSurvivalMod.dll` from the game too).
+  (needs `Lib/protobuf-net.dll` and `Mods/VSSurvivalMod.dll` from the game too). With `othermod <folder>` after the game folder
+  it prints how each tree generator in a folder of another mod's `treegen` files is recognised and sized.
 - `patch.py`: applies another mod's JSON patches to copies of vanilla files, to simulate them.

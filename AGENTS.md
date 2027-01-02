@@ -33,6 +33,7 @@ measured tables, are in [`README.md`](README.md). The version is in `modinfo.jso
 | `src/NewTrees.cs`, `src/ConiferGenerator.cs` | The species the mod adds (sugi, hinoki, momi fir, giant sequoia) and their generator |
 | `src/MangroveGenerator.cs`, `src/MangroveCoast.cs` | The mangroves, and the pass that plants them along the sea |
 | `src/AddedWood.cs`, `assets/` | The added species' own woods: added to the game's wood files at start-up. Textures, shapes and names are **generated** by `tools/gen_wood.py` |
+| `src/SpeciesTable.cs`, `src/SpeciesFit.cs`, `src/TestGrowth.cs` | Trees from other mods: which real species each is (`assets/realistictreeheights/config/species.json`, edited by hand), and the factors that give it that size |
 | `src/Spacing.cs` | `CrownSpacing`: skips worldgen trees too close to an earlier one |
 | `tools/` | Python simulator and calibrators; `EngineCheck/` runs the game's real `TreeGen` code |
 | `tools/calibration.md` | Latest measured heights and widths |
