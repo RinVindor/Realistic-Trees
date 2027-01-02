@@ -19,12 +19,22 @@ public class TreeHeightConfig
     /// <summary>Applied on top of every factor. 1.0 = real height, 0.5 = half of real height.</summary>
     public float GlobalMultiplier = 1.0f;
 
-    /// <summary>Height factor for tree generators with no entry in Generators (trees added by other mods).</summary>
-    public float UnknownGeneratorFactor = 2.5f;
+    /// <summary>
+    /// Which real species a tree from another mod is, for trees the mod doesn't recognise by name or gets wrong. Key is the
+    /// generator code, value a species or name from the species table, such as "Quercus robur" or "oak", or "none" to
+    /// leave the tree as its mod made it.
+    /// </summary>
+    public Dictionary<string, string> Species = new();
 
     /// <summary>
-    /// Unknown generators with a sizeMultiplier below this are treated as shrubs and left alone.
-    /// Set to 0 to scale every unknown generator.
+    /// Height factor for trees from other mods that aren't a species the mod knows, fantasy trees for example.
+    /// 1.0 leaves them as they are.
+    /// </summary>
+    public float UnknownGeneratorFactor = 1f;
+
+    /// <summary>
+    /// With UnknownGeneratorFactor set, unknown generators with a sizeMultiplier below this are treated as shrubs and left
+    /// alone. Set to 0 to scale every unknown generator.
     /// </summary>
     public float UnknownMinSizeMultiplier = 0.5f;
 
@@ -62,8 +72,8 @@ public class TreeHeightConfig
     public bool RealisticShapes = true;
 
     /// <summary>
-    /// Give trees real branches: slim pieces of wood that thin out towards the tips and that players can stand on, in
-    /// place of logs and solid leaf blocks. The English oak's trunk then also keeps its full width up into the crown.
+    /// Give trees real main limbs: slim pieces of wood that thin out towards the tips and that players can stand on, in
+    /// place of logs and solid leaf blocks. Smaller branches are leaves. The English oak's trunk then also keeps its full width up into the crown.
     /// Set to false for limbs of logs and leaves, as before 0.9.0. Only affects trees grown from then on.
     /// </summary>
     public bool SlimBranches = true;

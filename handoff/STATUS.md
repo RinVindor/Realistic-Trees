@@ -1,10 +1,10 @@
 # Status
 
-Updated 2026-12-31. Update this file at the end of every session.
+Updated 2027-01-02. Update this file at the end of every session.
 
 ## Start here
 
-- `main` is 0.11.3 (PR #24) and holds all finished work. No feature branch has anything `main` lacks, so branch from `main`.
+- `main` holds all finished work. No feature branch has anything `main` lacks, so branch from `main`.
 - 2026-12-31: a fresh cloud session followed stage 01 with the server downloads. `main` built without warnings against 1.22.7 and
   1.23.0-rc.1, and EngineCheck (300 trees) passed on both.
 - Nothing is half-done. What's left is the user's look in game (Open, below) and whatever they ask for next.
@@ -16,6 +16,17 @@ Newest first. The version on `main` is the one in `modinfo.json`.
 
 | Version | Date | Contents |
 | --- | --- | --- |
+| 0.19.1 | 2027-01-02 | The old English oak's trunks no longer arch over and hang down bare (seen by the user in 0.19.0, there since 0.10.0): they end where they start to come down, in leaves (`SlimTreeGenerator.EndBeforeItHangs`). Other limbs are leaves from 3 blocks below their highest point |
+| 0.19.0 | 2027-01-02 | Fewer slim branches: each tree has a few heavy limbs like the oak's with up to two forks each, and everything smaller is leaves (`SlimTreeGenerator.AddLimbs`). The user found 0.10.0's branches too many, and picked a style per species from a 3D comparison. Built on 0.18.0 |
+| 0.18.0 | 2027-01-02 | `/rt goto <tree> [km]` teleports to the nearest wild tree of a kind, mangroves included (`src/GotoCommand.cs`), and says why when there is none. The user asked for it to check that mangroves grow. Built on 0.17.0. Not tried by a player yet |
+| 0.17.0 | 2027-01-02 | Leaves mangroves to the user's Realistic World mod on the land it marks (`MangroveCoast.PlantedByOtherKey`), and plants them itself everywhere else. The added trees' height limits follow the sea where Realistic World puts it lower (`NewTrees.HeightShare`). Built on 0.15.1; 0.16.0 is the `/rt goto` work |
+| 0.15.1 | 2027-01-02 | Clicking an item in the creative inventory gives that item again: the added woods are in the client's list of woods too, not only the server's (`src/AddedWood.cs`). Built on 0.15.0 |
+| 0.15.0 | 2027-01-02 | 0.13.0 and 0.14.0 together, in one zip. No other change |
+| 0.14.0 | 2027-01-02 | Trees from other mods get the real size of their species from a table of 138 (`src/SpeciesTable.cs`, `species.json`), whichever mod adds them; the rest are left alone (`UnknownGeneratorFactor` 2.5 -> 1, `ConfigVersion` 4). The mod's own oak and weeping willow no longer grow too tall with a mod that already enlarged them. Built on 0.12.1; 0.13.0 is the slopes work |
+| 0.13.0 | 2027-01-02 | Trunks reach the ground on slopes, and worldgen leaves out trees that would hang over a cliff (`src/TrunkFoot.cs`, `SlopeCheck.cs`). The user chose this over raising the soil or keeping the cliff trees. Built on 0.12.1 |
+| 0.12.1 | 2027-01-02 | 0.12.0 with 0.11.4's `modinfo.json` fix. A test zip of 0.12.0 without it went to the user |
+| 0.12.0 | 2027-01-02 | The oak has vines and trunk moss, the weeping willow trunk moss (`src/TreeGrowths.cs`), at the game's chances. Check for both in EngineCheck (`VineCheck.cs`) |
+| 0.11.4 | 2027-01-02 | No more "This mod requests game version 1.22.0" warning in the 1.23 mod list: `modinfo.json` asks for game `*`. No code change |
 | 0.11.3 | 2026-12-30 | For 1.23.0-rc.1: the mod's willow generator now grows `weepingwillow`, the new black willow (`willow`) has its own factors, `IfAboveSize` works with slim branches, black willow trunks fall together, the weeping willow's leaves fall with it, and names and seed chances follow rc.1. `ConfigVersion` 3 |
 | 0.11.2 | 2026-12-26 | A factor of 1.0 no longer means "keep the game's own tree" (user's call: the mod's trees should be the only ones). Config files with such values go back to the defaults once (`ConfigVersion` 2) |
 | 0.11.0 | 2026-12-25 | Sugi, hinoki, momi fir and giant sequoia have their own wood, leaves, seeds and saplings, as the mangroves do (`src/AddedWood.cs`, which was `MangroveWood.cs`). Tree shapes unchanged |
@@ -52,12 +63,31 @@ zip without the conifer woods: don't use it.
 - **Slim branches** exist so that players of the user's Shinobi Arts mod can leap from branch to branch. With 0.9.0, 87 leaps landed. The user finds
   that acceptable and hasn't asked for other spacing or limb lengths. What that mod relies on is in
   [`_shared/mod-internals.md`](_shared/mod-internals.md), "Slim branches".
+- **How many branches:** with every limb as bare wood (0.10.0) there were "too many". Large species should have limbs like the oak's, small sprouting
+  branches should be leaves (0.19.0). Their picks: oak-style for most, main limbs only for the bristlecone pine, kapok, large kapok and old kapok,
+  leafy twigs on the English oak, no change for the weeping willow and the mangroves.
 - **Game updates:** when the user pastes Vintage Story release notes without a question, they want the mod checked against that version and
   whatever breaks fixed.
 - **Mod portal:** no release yet; that's the user's call.
 
 ## Verified
 
+- 0.19.1 on 1.22.7 and 1.23.0-rc.1 (2027-01-02): EngineCheck (100 trees) passes, with a new check for limbs that hang down. Not run on a server.
+- 0.19.0 on 1.22.7 and 1.23.0-rc.1 (2027-01-02): EngineCheck (300 trees) passes. Chopping leaves no more behind than in 0.17.0. A server of each
+  generated 126 chunk columns and grew every species, with no errors in the log and every slim branch joined to a trunk or another branch.
+- 0.17.0 (2027-01-02): servers of 1.22.7 and 1.23.0-rc.1 with a stand-in that marks every other 2x2 chunk columns: no mangrove of ours on
+  1341 marked columns, over 600 on the 1340 others, and the stand-in's own trees grow. 1.22.7 with Realistic World 0.9.83 (no mark yet), 384 high,
+  sea at 110: coast mangroves grow at the sea, and the game picks red mangroves in shallow tropical water again (0 of 5000 before).
+  With the real Realistic World 0.9.84 (its PR 78) on 1.22.7 and 1.23.0-rc.1, on a warm coast of a 384-high world (seed 217953208, around 548096, 527104):
+  all columns marked, over 720 of our mangroves grown by Realistic World on each version, none by this mod, and no kapok ones.
+- 0.15.1 on 1.22.7 and 1.23.0-rc.1 (2027-01-02): on a server of each, the creative inventory was filled a second time as a client does it (a client asset
+  manager, the mod's client-side loading, the game's own code). Both lists match in every tab. With 0.15.0, rc.1 had 21,785 wrong slots in General (from slot
+  305), Decorative, Items, Mechanics and Tools, and 1.22.7 had 12,152 in General and Decorative. No real client was run.
+- 0.15.0 on 1.22.7 and 1.23.0-rc.1 (2027-01-02): EngineCheck (300 trees) passes, slopes included. A 1.22.7 server on the world where 65 of 218 wide trunks
+  hung in the air had none left among 207 in the same area, and an rc.1 server had none among 123 (both with 0.13.0's code). Shrubs the mod leaves
+  alone, like the small sugar maple, can still lean over a drop.
+- 0.14.0 on 1.22.7 and 1.23.0-rc.1 (2027-01-02): EngineCheck (300 trees) passes, and a server of each started with Wildcraft: Trees and Shrubs
+  (89 generators: 80 sized, 9 shrubs left alone). No chunks were generated with Wildcraft.
 - 0.11.3 on 1.22.7 and 1.23.0-rc.1 (2026-12-30): EngineCheck (300 trees) passes. Servers of both versions grew every species and generated over
   300 chunk columns each, with no errors that an rc.1 server without the mod doesn't have. Each added wood has every block and item its kin
   has (clothes aside).
@@ -67,10 +97,14 @@ zip without the conifer woods: don't use it.
 
 **Not seen in the game client yet** (checked with EngineCheck and servers only). Ask the user how these look:
 
+- 0.15.1 creative inventory: each click should give the item that was clicked.
+- 0.14.0 trees from other mods. None of the 11 likeliest mods in the user's Mods folder adds tree generators (2027-01-02), so they need one that does.
+- 0.13.0 trunks on slopes, with and without the Rooted Forests mod (the user plays with it), in newly generated hilly land.
+- 0.12.0 vines and moss on oaks, in newly generated land with a wet climate.
 - 0.11.3 black willow, in newly generated land. It aims at 20 m tall and 13 m wide (Wikipedia: 10-30 m; NC State: 70-80 ft, 30-60 ft wide). Its
-  limbs are short and thin, so it has few places to land on.
+  limbs are short, so it has few places to land on.
 - 0.11.0 wood of the sugi, hinoki, momi fir and giant sequoia (textures and shapes), and those four trees themselves (0.5.0).
-- 0.10.0 slim branches on species other than the oak. Firs have dense whorls, so walking along their limbs is often blocked.
+- 0.19.0 limbs on every species, in newly generated land.
 - 0.7.0 mangroves and 0.8.0 mangrove wood.
 - 0.4.2 spacing, in a new world.
 - 0.4.3 chopping.
@@ -79,7 +113,8 @@ zip without the conifer woods: don't use it.
 
 - Trees grown by a version before 0.4.3 keep their old leaves. About 1 oak in 5 (measured in 0.4.3, before slim branches) is over the axe's limit of
   2500 blocks, so part of its crown is left to decay.
-- The mod's own generators place no vines or moss, which the game's oak (both) and willow (moss) have.
+- The game's trees that grow with slim branches (`SlimTreeGenerator`: kapoks, black willow and so on) have fewer vines than in the game: vines
+  hold on to trunks and branchy leaves, not to slim branches or plain leaves. `TreeGrowths.VinesUnderLeaves` does it for the oak.
 - `oldenglishoak` still uses the game's generator.
 - Medians are on target, but the largest trees go past real records (redwood: about 1 in 15 over 116 m).
 - Planted saplings are sized 0.6 to 1.1 by the game, so they grow a bit shorter than wild trees of the rarer species.

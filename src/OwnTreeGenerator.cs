@@ -72,6 +72,9 @@ public abstract class OwnTreeGenerator : ITreeGenerator
     /// <summary>Whether logs may take the place of water plants and other undergrowth.</summary>
     protected virtual bool LogsReplacePlants => false;
 
+    /// <summary>Whether the trunk stands on its lowest logs (<see cref="TrunkFoot"/>); mangroves carry their own roots down.</summary>
+    protected virtual bool HasTrunkFoot => true;
+
     /// <summary>Called when the tree's blocks are placed.</summary>
     protected virtual void AfterPlacing(IBlockAccessor ba, BlockPos pos, Dictionary<(int x, int y, int z), int> blocks, IRandom rand) { }
 
@@ -135,6 +138,13 @@ public abstract class OwnTreeGenerator : ITreeGenerator
         float size = treeGenParams.size * config.sizeMultiplier + config.sizeVar.nextFloat(1f, rand);
         var blocks = ShapeAt(ba, pos, size, rand);
         JoinToTrunk(blocks);
+        var p = new BlockPos(pos.dimension);
+        var foot = new List<(int x, int z)>();
+        if (HasTrunkFoot)
+            foreach (var (c, kind) in blocks)
+                if (c.y == 0 && kind == Log && CanPlace(ba, p.Set(pos.X + c.x, pos.Y + 1, pos.Z + c.z), true)) foot.Add((pos.X + c.x, pos.Z + c.z));
+        var depths = TrunkFoot.Depths(ba, pos.dimension, pos.Y + 1, foot);
+        if (depths == null) return; // half over a cliff
         numbered ??= NumberedLeaves(ba);
         var (leaves, branchy) = numbered[rand.NextInt(numbered.Length)];
 
@@ -143,8 +153,8 @@ public abstract class OwnTreeGenerator : ITreeGenerator
         int otherLogId = PlacesOtherLogs ? config.treeBlocks.otherLogBlockId : 0;
         double otherLogChance = otherLogId > 0 ? treeGenParams.otherBlockChance * config.treeBlocks.otherLogChance : 0;
 
-        var p = new BlockPos(pos.dimension);
         var lost = branchIds == null ? null : BranchesWithoutRoom(ba, pos, blocks);
+        var placed = new List<((int x, int y, int z) cell, int kind)>();
         foreach (var kv in blocks)
         {
             var (x, y, z) = kv.Key;
@@ -153,11 +163,31 @@ public abstract class OwnTreeGenerator : ITreeGenerator
             if (!CanPlace(ba, p, kv.Value == Log || kv.Value >= Slim)) continue;
             int log = otherLogChance > 0 && kv.Value == Log && rand.NextDouble() < otherLogChance ? otherLogId : logId;
             ba.SetBlock(kv.Value >= Slim ? branchIds[kv.Value - Slim] : kv.Value == Log ? log : kv.Value == Branchy ? branchy : leaves, p);
+            placed.Add((kv.Key, kv.Value));
             if (outline != null) MarkOutline(outline, x, z);
         }
 
+        TrunkFoot.Place(ba, pos.dimension, pos.Y + 1, depths, _ => logId);
         AfterPlacing(ba, pos, blocks, rand);
+        Overgrow(ba, pos, placed, treeGenParams, rand);
         if (outline != null) FinishForestFloor(forestFloor, ba, config, pos, rand, treeGenParams.treesInChunkGenerated);
+    }
+
+    /// <summary>Moss on the trunk and vines on the finished tree, if its treegen file has them (the oak: both; the weeping willow: moss).</summary>
+    private void Overgrow(IBlockAccessor ba, BlockPos pos, List<((int x, int y, int z) cell, int kind)> placed, TreeGenParams treeGenParams, IRandom rand)
+    {
+        var b = config.treeBlocks;
+        float vines = b.vinesBlock == null ? 0f : treeGenParams.vinesGrowthChance;
+        float moss = b.mossDecorBlock == null ? 0f : treeGenParams.mossGrowthChance;
+        if (!(vines > 0f) && !(moss > 0f)) return;
+        var p = new BlockPos(pos.dimension);
+        foreach (var (cell, kind) in placed)
+        {
+            p.Set(pos.X + cell.x, pos.Y + 1 + cell.y, pos.Z + cell.z);
+            if (kind == Log) TreeGrowths.Moss(ba, p, b, treeGenParams, rand);
+            if (kind == Leaf) TreeGrowths.VinesUnderLeaves(ba, p, b, vines, rand);
+            else if (kind < Slim) TreeGrowths.Vines(ba, p, b, vines, rand);
+        }
     }
 
     /// <summary>Slim branches that have no room, against a cliff or another tree, and all that grows from them: they would hang in the air.</summary>

@@ -25,12 +25,25 @@ is the why behind the code.
   top; with a lower `widthloss` it may never run out of width and grows to the engine's 5000-block cap.
   The mod converts the curve into a plain loss that gives the same trunk length at a typical size, sets
   the curve to 1, then scales. If it can't (5000 steps or zero width), it leaves the tree alone.
-- **Unknown generators** (other mods' trees) get `UnknownGeneratorFactor` (2.5) and are skipped if
-  `sizeMultiplier` < `UnknownMinSizeMultiplier` (0.5), which catches shrubs.
+- **Other mods' trees** are sized from the species table (next section). Unrecognised ones get `UnknownGeneratorFactor`, which
+  is 1 (leave alone) since 0.14.0; the user chose that.
 - **Compensating for other tree mods:** `Defaults.Vanilla` stores each vanilla tree's original
   `sizeMultiplier` and trunk `widthloss`. If another mod changed them, the factor is reduced so the tree
   still lands near real height (`CompensateForOtherTreeMods`).
 - Factors are clamped to 0.1 to 20.
+
+## Other mods' trees (0.14.0)
+
+- `SizeOtherModsTrees` runs after the game's trees are scaled. `SpeciesTable.Identify` goes by generator name, then by the log's wood.
+- A mod can put its generators in the `game` domain (Wildcraft: Trees and Shrubs does), so `IsFromOtherMod` also looks at
+  the log's domain. Table names like `wildcrafttree:cedar` hold for that wood domain only, for mods that use a name for an unusual species.
+- There are no built-in factors for these trees, so `SpeciesFit` finds them at load: `TestGrowth` grows 15 trees with the real
+  `TreeGen` in an in-memory world and adjusts, up to 6 rounds. It runs in parallel, about 3 s for 89 trees.
+- **Branches without end:** too large a crown factor makes some generators branch for ever. `TestGrowth` stops a tree at
+  `SpeciesFit.MaxCalls` blocks and the fit backs off the crown.
+- `Measured` keeps the resulting crown and typical size for `CrownSpacing`.
+- The species sizes: heights from the source in each row, most crowns are estimates. To add a species, add a row; EngineCheck
+  fails on a name used twice or a missing source.
 
 ## Widths (`RealisticWidths`)
 
@@ -49,6 +62,21 @@ is the why behind the code.
 - Branch shortening can't narrow `himalayanbirch`, `japanesemaple`, `oldenglishoak` or `vineykapok`
   (their width comes from leaning or forked trunks). Kapok aims at a 20 m crown: 30 m cost over ten times
   the blocks.
+
+### Trunks on slopes (`src/TrunkFoot.cs`, since 0.13.0)
+
+- Every trunk's lowest logs start at one height, so on a slope the downhill ones hung in the air: 196 of 602 wide trunks on a 1.22.7 server.
+  `TrunkFoot.Depths` says how many logs to add below each (null: worldgen wants the tree over a cliff, leave it out), `Place` adds them.
+  `OwnTreeGenerator` and `SlimTreeGenerator` call both; trees the game's `TreeGen` still grows get them from a Harmony prefix and postfix on
+  `TreeGen.GrowTree`. Mangroves opt out (`HasTrunkFoot`): they carry their own roots down.
+- The limit is 4 blocks, or the trunk's width if that is more, or giant sequoias (8 wide) would vanish from every steeper hill.
+- Worldgen is told apart by `IWorldGenBlockAccessor`; a sapling (bulk accessor) or `/wgen tree` always grows.
+- **Rooted Forests** only changes how logs are drawn. It draws roots on an upright `log-grown-*` (and redwood sections) whose block below is soil, sand
+  or gravel with a solid top, and its 2x2 roots only fit a foot that goes down one block at a time. So the uphill logs sink into the soil to
+  match, and the added logs are plain ones, never resin logs.
+- Traps: `redwoodpine` has `yOffset` -2, so its foot is underground and its middle can be soil: copy each column's own log. A leaning trunk's first
+  log can be one block lower than a straight one's.
+- `tools/EngineCheck/SlopeCheck.cs` grows every species on four slopes and at a cliff.
 
 ## Shapes (`RealisticShapes`)
 
@@ -84,6 +112,10 @@ is the why behind the code.
   A new generator gets this from the base class; add it to the chop test in EngineCheck.
   In rc.1 the weeping willow's leaves have the felling group `weepingwillow`, but its logs have `willow`, so its crown stayed in the air;
   `AddedWood.JoinWeepingWillow` gives those leaves the logs' group. Drop it once the game does so itself.
+- **Vines and moss (`src/TreeGrowths.cs`).** Only worldgen passes a chance for them (`TreeGenParams`); saplings and `/wgen tree` get 0. The blocks come from
+  the treegen file, so a tree without them there gets none. `BlockVines` holds on to solid sides (logs, branchy leaves), not plain leaves, so in a crown
+  of plain leaves `VinesUnderLeaves` places strands right below a leaf, where the game's tick (`ShouldReceiveServerGameTicks`) leaves them alone. Its
+  rate (half the game's chance) gives as many strands as the game's oak of that height.
 - **Slim branches (`SlimBranches`).** `treebranch-{wood}-{size}-{parent}`: one straight piece of wood from the
   block's centre to the centre of the block it grows from (26 directions, `d`/`une`/...; five sizes in sixteenths). No block
   entity, unlike fruit trees. `SlimLimbs` turns limb paths into chains of them, never thicker than the piece before.
@@ -92,7 +124,7 @@ is the why behind the code.
   - Chopping: same felling group as the oak, and `treeFellingGroupSpreadIndex` falls with size, so the axe goes from thick to
     thin only and a crown that touches the next oak doesn't take that oak's trunk.
   - Material: 8/16 and thicker is Wood; 6 and 4 are Leaves, so the axe wears less and the game's own trunks can grow through.
-    `leavesbranchy` has a full solid cube, plain leaves none; the slim oak uses only plain ones.
+    `leavesbranchy` has a full solid cube, plain leaves none; so generators keep them out of the room above a limb where they can.
   - The blocks exist for every wood in the game's list (`loadFromProperties`), mangroves and other mods' woods included. Names:
     `WOODS` in `tools/gen_branches.py`. No branch may have a spread index above 3, the lowest of the grown logs, or the axe stops at the trunk.
   - Seeds: `SEEDS` in `tools/gen_branches.py` copies the game's chances for branchy leaves, which these blocks replace. Compare it with
@@ -100,8 +132,15 @@ is the why behind the code.
   - The mod's own generators call `SlimLimbs` themselves. Every other tree is wrapped in `SlimTreeGenerator`, a copy of
     `TreeGen.growBranch` (same steps, same random numbers) that keeps each limb's path. Compare it with the game's code on a new game
     version. `AddSlimBranches` runs last, because the added species need the game's own `TreeGen` (`SlimTreeGenerator.Unwrap`).
-  - A limb is wood for 80% of the game's logs and branchy leaves, and at least half its length; the rest is plain leaves. The top of a
-    trunk below log width is a limb too, and so is one of several trunks once it is 2 blocks from its foot.
+  - The game's trunks can bend over in a full arch (old English oak: `angleVertEvolve` quadratic 2, 4 radians at the end). At real size the ends
+    came down 10 blocks, bare. `EndBeforeItHangs` cuts them (0.19.1). Only with slim branches: with `SlimBranches` off the game's own logs still hang.
+  - Which limbs are wood (since 0.19.0; the user found every limb too many, and chose per species from a 3D comparison): `MainLimbs` takes the
+    longest limbs that leave a trunk, spread over its height and sides, and `Forks` up to two forks of each. Trees in `MainLimbsOnly` get
+    half as many, without forks. Wood is 75% of a limb's length. The rest of the crown is the game's own leaves and branchy leaves, logs of limbs
+    becoming branchy. The top of a trunk below log width is always wood, and so is one of several trunks once it is 2 blocks from its foot.
+  - Branchy leaves need the tree's own leaf number and a chain of branchy leaves to a limb or the trunk, or the axe leaves them in the air (`AddLimbs`).
+  - In the mod's own generators: the oak's twigs are branchy leaves, conifers have one wooden branch per ring (old sequoias every second limb), and
+    the weeping willow and mangroves keep all limbs (the user's choice).
   - Trunks that stand apart (black willow) are joined by logs up to the third block (`JoinTrunks`). In the game's tree their limbs join them, but the
     axe never goes from a branch to a log, so chopping one trunk took the other's crown and left its bare pole.
   - Shinobi Arts (the user's other mod) lands players on these: it relies on the `treebranch-` code, the two felling attributes
@@ -141,6 +180,13 @@ is the why behind the code.
 - `MangroveCoast` leaves a chunk at once if the region's `OceanMap` is 0 around it. It skips sandy beaches
   (`BeachMap` over 0.5, as in `GenBlockLayers.GenBeach`) and asks `GenVegetationAndPatches.patchMod` (private, by reflection)
   so nothing grows into story locations. 1.23 has a separate `SeedWorldgen`, read by reflection because 1.22 lacks it.
+- **Realistic World** (the user's other mod, id `realisticrivers`) picks the mangroves' spots on its own land and grows this mod's trees there
+  through `World.TreeGenerators`. It marks each such chunk column in the Terrain pass with map chunk moddata `realisticrivers:mangroves` = { 1 }, and
+  only if it does grow them (agreed 2027-01-02, from its 0.9.84). `MangroveCoast` and the tree pass's red mangroves skip marked columns
+  (`IsPlantedByOther`). No mark, no skip: so the two mods can't both leave a coast bare.
+  On worlds with the game's own terrain it plants no mangroves and sets no mark, so this mod plants as usual. Don't rename the key or the generator codes on one side only.
+- Realistic World (0.9.81 on) also puts the sea at block 110 in worlds of any height and moves the height limits in `treengenproperties.json`. The
+  species in `NewTrees` aren't in that file, so `NewTrees.HeightShare` moves theirs, from `TerraGenConfig.seaLevel`.
 - `OwnTreeGenerator.ShapeAt` lets a tree adapt to its place (water depth); `AfterPlacing` runs once its blocks are in.
 - EngineCheck's `MangroveCheck` grows them in a small sea; `ENGINECHECK_DUMP=<folder>` writes the blocks as CSV for drawing.
 
@@ -158,10 +204,21 @@ is the why behind the code.
   and too even. Default 0.55 was set to European old-growth medians (~340 trees/ha, ~75 large) and gives 300 and 87 since the 0.6.0 sizes; a config still at
   0.8 is reset to the new default on load.
 - Radius = `Defaults.CrownWidths` (EngineCheck crown medians with the mod applied, `crownWidth` in
-  `tools/widths.json`) / 2 x size / `TypicalSizes`, times configured/default crown factor. Unknown
-  generators: 10 blocks wide. Re-measure `crownWidth` when crown factors or shapes change; a new species
+  `tools/widths.json`) / 2 x size / `TypicalSizes`, times configured/default crown factor. Trees
+  from other mods: measured at load (`Measured`), unrecognised ones 10 blocks wide. Re-measure `crownWidth` when crown factors or shapes change; a new species
   generator needs its own entry.
 - Positions live in memory per chunk (last 16384 chunks), so chunks from an earlier session are unknown.
+
+## Finding trees (`/rt goto`)
+
+- `TreeSearch` peeks one chunk per map region (`PeekChunkColumn` to the Terrain pass, about 0.1 s each), which gives the region's maps without
+  saving anything. Peek no further than Terrain: the Vegetation pass would reserve room in `Spacing` for trees that don't exist.
+- It reads every fourth region first, then the others only where the climate fits. `TreePlaces` estimates trees per chunk with the rule of
+  `GetRandomGenForClimate`; For the coast the sea map is too rough (Realistic Rivers has
+  cliffs along most of it), so the bare terrain of each likely shore chunk is peeked too (`MangroveCoast.Expected`). Only the order of the tries depends on it: a hit is always read from the
+  blocks, whoever planted the tree.
+- `Spacing.TreesIn` tells apart trees with the same wood. It only knows this session's chunks.
+- Test it from the server console (`/rt goto mangrove 16`): it searches around spawn and writes the answer to the log.
 
 ## Changing a default
 
@@ -191,8 +248,11 @@ runs the real game code and is the source of truth when the two disagree.
 
 ## Added woods (`src/AddedWood.cs`, `assets/`, `tools/gen_wood.py`)
 
-- A server `ModSystem` at order 0.1: after JSON patches (0.05), before the game reads blocks and items (0.2). It edits the loaded
+- A `ModSystem` at order 0.1: after JSON patches (0.05), before the game reads blocks and items (0.2). It edits the loaded
   assets in memory. `worldproperties/block/wood.json` gets the added woods; most wood blocks follow from that list.
+- Only that list is edited on the client as well; everything else is server-only. Blocks and items that keep their wood in an attribute read it on each
+  side when they fill the creative inventory (bookshelves, scroll racks, antler mounts and figureheads; in 1.23 also the mechanical parts), and a click there sends
+  only a slot number. Up to 0.15.0 the client's list lacked the added woods, so every later slot gave another item.
 - Files that name woods one by one (40 in 1.22.7, 75 in 1.23.0-rc.1) get an entry per wood wherever they name its **kin** (`AddedWood.Woods`: ebony for the mangroves, redwood for the conifers), by rule:
   object keys, texts in lists, creative stacks, and `|redwood|` in `@` regular expressions. That avoids a set of JSON patches per game version.
   Only the game's own domain is edited. Skipped: clutter, clothes, loot, redwood's quarter trunks (`logsection`) and

@@ -30,12 +30,11 @@ can make those trunks grow without end.
 
 Because it works on the loaded generators rather than on vanilla files:
 
-- **Trees from other mods are scaled too.** Any generator loaded from `worldgen/treegen/` gets the
-  `UnknownGeneratorFactor` (2.5 by default), unless you give it its own factor. Shrub-sized generators
-  (`sizeMultiplier` under 0.5) are left alone.
+- **Trees from other mods get real sizes too,** if they're a real species the mod knows (below). Shrubs, fantasy
+  trees and anything it doesn't recognise stay as their own mod made them.
 - **Other tree mods don't stack.** If another mod (for example Lakul's Enhanced Vanilla Trees) already
   changed a vanilla tree's `sizeMultiplier` or trunk `widthloss`, the factor is reduced so the tree still
-  lands near real height. Turn this off with `CompensateForOtherTreeMods: false`.
+  lands near real height. Since 0.14.0 this covers the mod's own oak and weeping willow too. Turn this off with `CompensateForOtherTreeMods: false`.
 - Saplings planted by players use the same generators, so they grow to the new heights too.
 - Already generated chunks don't change. Explore new terrain or start a new world.
 
@@ -47,8 +46,9 @@ Because it works on the loaded generators rather than on vanilla files:
 | --- | --- | --- |
 | `Enabled` | `true` | Turn the mod off without removing it. |
 | `GlobalMultiplier` | `1.0` | Multiplies every factor. `0.5` gives half of real height. |
-| `UnknownGeneratorFactor` | `2.5` | Height factor for generators with no entry in `Generators`. |
-| `UnknownMinSizeMultiplier` | `0.5` | Unknown generators with a smaller `sizeMultiplier` count as shrubs and are skipped. `0` scales all. |
+| `Species` | empty | Which real species another mod's tree is, if the mod doesn't know it or gets it wrong (below): `"somemod:sometree": "Quercus robur"`, or `"none"` to leave it alone. |
+| `UnknownGeneratorFactor` | `1.0` | Height factor for other mods' trees that aren't a species the mod knows. `1.0` leaves them alone. |
+| `UnknownMinSizeMultiplier` | `0.5` | Only with `UnknownGeneratorFactor` set: unknown generators with a smaller `sizeMultiplier` count as shrubs and are skipped. `0` scales all. |
 | `CompensateForOtherTreeMods` | `true` | See above. |
 | `LogChanges` | `true` | Write one line per scaled generator to `server-main.log`. |
 | `Generators` | vanilla table | Height factor per generator, relative to vanilla. The default gives real height; half the default gives half of it. |
@@ -67,6 +67,47 @@ Up to 0.10, `1.0` in `Generators` or `CrownFactors` was meant to keep the game's
 start of a newer version sets such values back to the default. Values for other mods' trees are kept.
 
 Changes take effect on the next world load. Check a tree in game with `/wgen tree <name> <size>`.
+
+## Finding a tree: `/rt goto`
+
+`/rt goto <tree> [km]` teleports you to the nearest tree of a kind that grows in the wild, within 4 km or the distance you add (up to 16):
+
+- `/rt goto mangrove` finds a red or black mangrove within 4 km, `/rt goto mangrove 16` within 16 km.
+- Any tree world generation plants works, by its code or a part of it: `oak`, `redwood`, `sequoia`, `walnut`, `black mangrove`. `/rt goto` alone lists them.
+
+It reads the climate, forest and sea maps first, then loads the likely places and looks for the tree's own logs, so what it finds is
+really there. Land nobody has visited is created where it looks, and stays in the world. A search takes seconds to a few minutes, and up
+to ten for 16 km. If it finds nothing it says why, for example that the warmest coast in range is too cold.
+
+Players need the `tp` privilege. From the server console it searches around spawn and only reports.
+
+Several trees share a wood (all pines, for example). In land from before the world was last started the command can't tell them apart, and says so.
+
+## Trees from other mods
+
+The mod has a table of 138 real species with their height, crown width and trunk thickness
+([`species.json`](assets/realistictreeheights/config/species.json)). When the world loads, it compares the name of each
+tree another mod adds, and then the wood it's made of, with the names in that table:
+
+- **A known species** gets its real height, crown and trunk, whichever mod adds it. The mod grows 15 test trees in memory and
+  adjusts until their median fits. With 89 trees added, that takes about 3 seconds per start.
+- **A young tree** (`thinbirch`, `smallpine`) gets 60% of its species' size. Saplings (`...fromsapling`) get the full size.
+- **Shrubs, fantasy trees and unknown names** aren't changed, except that they can get slim branches.
+
+`server-main.log` says what it did with each tree, for example `somemod:kauri: Agathis australis (by its name), height x5.09,
+crown x4, ...`. If a name is wrong or unknown, set it under `Species` in the config, for example
+`"somemod:moonbeech": "Fagus sylvatica"` or `"somemod:moonbeech": "none"`. A factor under `Generators` or `CrownFactors` and a
+`TrunkDiameters` entry of your own win over the table.
+
+Limits:
+
+- Heights come from the source named for each species. Most crown widths, and some trunks, are estimates from the
+  tree's height and form, because sources rarely give them.
+- The mod stretches the other mod's tree and doesn't redraw it. Crowns that come from leaning trunks can't be narrowed, and
+  a few that would grow branches without end stay narrower than real.
+- Only trees built with the game's own generator can change. A tree that a mod grows with code of its own stays as it is.
+
+Checked with Wildcraft: Trees and Shrubs: 80 of its 89 generators were recognised and sized, and 9 shrubs left alone.
 
 ## Default factors
 
@@ -210,9 +251,9 @@ With `SlimBranches` on (the default):
 - the trunk keeps its full width (2x2 from 20 m) for about two thirds of the height;
 - three to five main limbs leave it one above the other and fork into smaller ones, plus one or two low limbs that
   reach out almost level;
-- every limb is slim wood, like a fruit tree's branches: 12/16 of a block at the trunk, down to 4/16 at the twigs,
+- every limb is slim wood, like a fruit tree's branches: 12/16 of a block at the trunk, down to 4/16 at the tips,
   set at an angle where the limb is. You can stand on them, walk along them and jump between them;
-- there are no solid leaf blocks in the crown, so you can move through it. A typical oak has about 50 branch blocks
+- the smallest twigs are leaves, some of them solid leaf blocks. A typical oak has about 50 branch blocks
   thick enough (6/16) and clear enough to land on;
 - thick branches drop firewood; thin ones drop sticks and sometimes an acorn.
 
@@ -226,6 +267,9 @@ twisting limbs, made of logs and branchy leaves:
 - a crown of leaf clumps over a broad, flattened dome that reaches further on some sides than others,
   each clump joined to the nearest limb by branchy leaves. The underside stays open, so the limbs show.
 
+Oaks carry vines and trunk moss, and weeping willows trunk moss, like the game's own trees. World generation decides how much: vines need
+rain over about half of the scale, and get more common the wetter and warmer it is. Trees from saplings and `/wgen tree` have neither, as in the game.
+
 Typical oak, either way: 22 m tall with a 21-22 m crown (real: 20-30 m, open-grown crown 20-25 m), about 900 blocks
 (fewer than the stretched vanilla oak) and about 1 ms per tree. Height and crown follow the `game:englishoak`
 `Generators` and `CrownFactors` entries in the same way as the willow. The old English oak
@@ -233,15 +277,19 @@ Typical oak, either way: 22 m tall with a 21-22 m crown (real: 20-30 m, open-gro
 
 ## Slim branches
 
-With `SlimBranches` on (the default), the limbs of every tree are slim wood, like a fruit tree's branches: up to 12/16 of a block
-at the trunk, down to 4/16 at the twigs, and set at an angle where the limb is. You can stand on them, walk along them and jump
-between them. The game's solid branchy leaves are gone from these crowns, so you can move through the leaves (a weeping willow keeps a
-solid layer on top). Heights, crowns and the places of the limbs stay the same. Thick branches drop firewood; thin ones drop
+With `SlimBranches` on (the default), every tree has a few heavy limbs of slim wood, like the English oak's: up to 12/16 of a block
+at the trunk, down to 4/16 at the tips, and set at an angle where the limb is. You can stand on them, walk along them and jump
+between them. All smaller branches are leaves, with the game's solid branchy leaves among them, but never in the two blocks above a limb of
+the game's own trees. Heights and crowns stay the same. Thick branches drop firewood; thin ones drop
 sticks and sometimes a seed, as often as the game's branchy leaves do for that species.
 
+- The main limbs are the tree's longest, spread over the height and all sides of the trunk: 5 to 14 of them, more in a taller crown, with up to
+  two forks each. The bristlecone pine and three of the kapoks (`kapok`, `largekapok`, `oldkapok`) have half as many, without forks.
+- The sugi, hinoki and momi fir have one such limb per ring of branches, and the giant sequoia has one for every second limb. Weeping willows and
+  mangroves show all their limbs.
 - Trunks stay full logs. Where a tree splits into several spreading trunks (acacias, viney kapoks), those become heavy branches.
-- How many places there are to land differs a lot: a handful in a birch or pine, 10 to 35 in maples, larches, firs, ebony and
-  walnut, 50 in an English oak, more than 100 in the biggest kapoks and the giant sequoia (typical trees, in branches 6/16 or thicker).
+- How many places there are to land differs a lot: a handful in a pine or a hinoki, 10 to 35 in most maples, birches, larches, firs, ebony and
+  walnut, about 50 in both oaks, 60 to 95 in a redwood, a giant sequoia and the largest kind of kapok (typical trees, in branches 6/16 or thicker).
 - Shrubs and the cypress, which has no limbs, are as in the game. The mangroves' prop roots stay logs.
 - Trees from other mods get slim branches too if their wood is in the game's list of woods.
 
@@ -286,6 +334,8 @@ Two mangroves, grown by `src/MangroveGenerator.cs` and planted along the sea by 
 - In water the tree stands higher by the water's depth, and its roots reach down to the bottom.
 - The default world is 97.5% land, so sea coasts are rare. Lower "Landcover" when you create a world to see more
   of them. Without sea, red mangroves still grow in tropical lakes near sea level.
+- With the **Realistic World** mod (a version that supports it), that mod picks where mangroves stand on its own land and
+  grows these trees there. Everywhere else, and with older versions of it, this mod plants them itself.
 - The black mangrove's breathing roots (thin upright pegs in the mud) are left out: the game has no block that fits.
 - **Wood:** each has its own logs, planks, slabs, stairs, doors, roofs, fences, crates, cabinets, boats, mechanical parts and so
   on: everything the game makes from ebony except its clothes and ready-made scenery (`src/AddedWood.cs`). It is as hard,
@@ -346,6 +396,10 @@ two trees can still end up close.
   longer to chop: a bit under twice as long as in the unmodded game for a typical oak.
 - A tree with more than one trunk column grows through solid blocks in its way instead of stopping, as
   vanilla redwoods already do. Thick trunks can cut into cliffs.
+- On a slope, every log at the foot of a trunk goes on down to the ground, up to 4 blocks (up to 8 under the widest giant
+  sequoias). In new land no tree grows where its trunk would hang over a bigger drop; saplings you plant there still grow.
+  Chopping leaves the logs below your cut standing, so stumps on slopes can be taller. With the Rooted Forests mod,
+  the roots follow the ground down.
 - Vanilla also spawns small oaks and kapoks from its shrub list. They use the same generators, so they
   scale too and read as young trees.
 - Only trees built from `worldgen/treegen/*.json` are affected. Generators written as code (vanilla ferns
@@ -380,5 +434,6 @@ drop it in `VintagestoryData/Mods`.
   `dotnet run -c Release -p:VintageStoryPath=<game folder> -- <game folder> [samples]`
   With `calibrate [more game folders]` after the sample count it instead measures the sizes worldgen gives
   (`sizes.json`) and works out `factors.json` and `widths.json` from the targets, in about two minutes.
-  (needs `Lib/protobuf-net.dll` and `Mods/VSSurvivalMod.dll` from the game too).
+  (needs `Lib/protobuf-net.dll` and `Mods/VSSurvivalMod.dll` from the game too). With `othermod <folder>` after the game folder
+  it prints how each tree generator in a folder of another mod's `treegen` files is recognised and sized.
 - `patch.py`: applies another mod's JSON patches to copies of vanilla files, to simulate them.

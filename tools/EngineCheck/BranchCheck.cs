@@ -71,7 +71,7 @@ public static class BranchCheck
     }
 
     /// <param name="Reach">Median distance of the places to land from where the tree stands.</param>
-    public readonly record struct Grown(int Branches, int Landable, int LandableP10, double Reach, int Joints, int Steep, int Blocks, int Height, int Crown, int SolidLeaves, double Ms);
+    public readonly record struct Grown(int Branches, int Landable, int LandableP10, double Reach, int Joints, int Steep, int Blocks, int Height, int Crown, int SolidLeaves, double Ms, int Hanging, int HangingTrees);
 
     /// <summary>Grows trees and checks every slim branch: joined to the trunk or a branch at least as thick, and a player lands on it.</summary>
     public static Grown Grow(string name, ITreeGenerator gen, Dictionary<int, Block> types, System.Func<Random, float> size, int n, List<string> failures)
@@ -79,6 +79,7 @@ public static class BranchCheck
         var rnd = new Random(1);
         var landable = new List<int>(); var branches = new List<int>(); var blocks = new List<int>(); var heights = new List<int>(); var crowns = new List<int>(); var solid = new List<int>();
         var reach = new List<double>(); var ms = new List<double>();
+        int hanging = 0, hangingTrees = 0;
         int empty = 0, loose = 0, joints = 0, steep = 0, trapped = 0;
         string dump = Environment.GetEnvironmentVariable("ENGINECHECK_DUMP");
         for (int i = 0; i < n; i++)
@@ -94,7 +95,9 @@ public static class BranchCheck
             solid.Add(w.Placed.Values.Count(id => id == 3 || id > 20 && id < 30));
             var pieces = w.Placed.Where(kv => kv.Value >= FirstId).ToDictionary(kv => kv.Key, kv => (BlockTreeBranch)types[kv.Value]);
             branches.Add(pieces.Count);
-            int land = 0;
+            int land = 0, drop = Hanging(pieces);
+            hanging = Math.Max(hanging, drop);
+            if (drop > MaxHanging) hangingTrees++;
             foreach (var (k, b) in pieces)
             {
                 var dir = BlockTreeBranch.Directions[b.Parent];
@@ -129,7 +132,29 @@ public static class BranchCheck
         reach.Sort(); ms.Sort();
         if (loose > 0) failures.Add($"{name}, slim branches: {loose} branch blocks not joined to a trunk or a branch at least as thick");
         if (trapped > 0) failures.Add($"{name}, slim branches: a player falls past the wood on {trapped} branch blocks");
-        return new Grown(branches[n / 2], landable[n / 2], landable[n / 10], reach.Count == 0 ? 0 : reach[reach.Count / 2], joints, steep, blocks[n / 2], heights[n / 2], crowns[n / 2], solid[n / 2], ms[n / 2]);
+        return new Grown(branches[n / 2], landable[n / 2], landable[n / 10], reach.Count == 0 ? 0 : reach[reach.Count / 2], joints, steep, blocks[n / 2], heights[n / 2], crowns[n / 2], solid[n / 2], ms[n / 2], hanging, hangingTrees);
+    }
+
+    /// <summary>A limb may come down this far from its highest point before it looks like a trunk hanging in the air.</summary>
+    private const int MaxHanging = 4;
+
+    /// <summary>How far the wood of a tree's lowest-hanging limb comes down from the highest point between it and the trunk.</summary>
+    private static int Hanging(Dictionary<(int x, int y, int z), BlockTreeBranch> pieces)
+    {
+        int most = 0;
+        foreach (var tip in pieces.Keys)
+        {
+            var at = tip;
+            int top = tip.y;
+            for (int i = 0; i < 500 && pieces.TryGetValue(at, out var b); i++)
+            {
+                var dir = BlockTreeBranch.Directions[b.Parent];
+                at = (at.x + dir.x, at.y + dir.y, at.z + dir.z);
+                top = Math.Max(top, at.y);
+            }
+            most = Math.Max(most, top - tip.y);
+        }
+        return most;
     }
 
     /// <summary>One tree species, grown with and without slim branches.</summary>
@@ -140,8 +165,8 @@ public static class BranchCheck
     {
         Console.WriteLine("Slim branches on every species, compared with the same tree without them (before -> now). Landable: 6/16 or thicker, not upright, with room to stand. Reach: median distance of those from the trunk. Left: blocks still standing after chopping, trees within the axe's limit.");
         Console.WriteLine();
-        Console.WriteLine("| Generator | Height | Crown | Blocks per tree | Solid leaf blocks | Branch blocks | Landable median / p10 | Reach | Joints in the way | ms per tree | Left median / p90 | Chopping time |");
-        Console.WriteLine("| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |");
+        Console.WriteLine("| Generator | Height | Crown | Blocks per tree | Solid leaf blocks | Branch blocks | Hangs down at most | Landable median / p10 | Reach | Joints in the way | ms per tree | Left median / p90 | Chopping time |");
+        Console.WriteLine("| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |");
         var rows = System.Threading.Tasks.Task.WhenAll(all.Select(s => System.Threading.Tasks.Task.Run(() =>
         {
             var problems = new List<string>();
@@ -153,7 +178,8 @@ public static class BranchCheck
             if (Math.Abs(a.Crown - b.Crown) > Math.Max(1, a.Crown / 10)) problems.Add($"{s.Name}: slim branches change the crown from {a.Crown} to {b.Crown}");
             if (b.Branches == 0) problems.Add($"{s.Name}: no slim branches");
             if (cb.LogsLeftTrees > ca.LogsLeftTrees + n / 20 || cb.LeftP90 > Math.Max(10, ca.LeftP90 + 2)) problems.Add($"{s.Name}: chopping leaves {cb.LeftMedian:0.0}% / {cb.LeftP90:0.0}% of the tree standing ({ca.LeftMedian:0.0}% / {ca.LeftP90:0.0}% without slim branches), {cb.LogsLeftTrees} trees keep logs ({ca.LogsLeftTrees})");
-            return (row: $"| {s.Name} | {a.Height} -> {b.Height} | {a.Crown} -> {b.Crown} | {a.Blocks} -> {b.Blocks} | {a.SolidLeaves} -> {b.SolidLeaves} | {b.Branches} | {b.Landable} / {b.LandableP10} | {b.Reach:0.0} | {b.Steep} of {b.Joints} | {a.Ms:0.0} -> {b.Ms:0.0} | {ca.LeftMedian:0.0} / {ca.LeftP90:0.0} -> {cb.LeftMedian:0.0} / {cb.LeftP90:0.0} | {ca.Effort:0} -> {cb.Effort:0} |", problems);
+            if (b.HangingTrees > n / 20 && s.Name != "weepingwillow") problems.Add($"{s.Name}: limbs hang down more than {MaxHanging} blocks on {b.HangingTrees} of {n} trees, {b.Hanging} at most");
+            return (row: $"| {s.Name} | {a.Height} -> {b.Height} | {a.Crown} -> {b.Crown} | {a.Blocks} -> {b.Blocks} | {a.SolidLeaves} -> {b.SolidLeaves} | {b.Branches} | {b.Hanging} | {b.Landable} / {b.LandableP10} | {b.Reach:0.0} | {b.Steep} of {b.Joints} | {a.Ms:0.0} -> {b.Ms:0.0} | {ca.LeftMedian:0.0} / {ca.LeftP90:0.0} -> {cb.LeftMedian:0.0} / {cb.LeftP90:0.0} | {ca.Effort:0} -> {cb.Effort:0} |", problems);
         }))).Result;
         foreach (var (row, problems) in rows) { Console.WriteLine(row); failures.AddRange(problems); }
         Console.WriteLine();

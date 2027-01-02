@@ -3,12 +3,12 @@
   "modid": "realistictreeheights",
   "name": "Realistic Tree Heights",
   "authors": ["Vindorian"],
-  "description": "Grows trees to their real-life height and closer to real trunk and crown widths (1 block = 1 m), and adds sugi, hinoki, momi fir, giant sequoia, and red and black mangroves, each with its own wood and seeds. Also scales trees added by other mods. Settings in ModConfig/realistictreeheights.json.",
-  "version": "0.11.3",
+  "description": "Grows trees to their real-life height and closer to real trunk and crown widths (1 block = 1 m), and adds sugi, hinoki, momi fir, giant sequoia, and red and black mangroves, each with its own wood and seeds. Real species added by other mods get their real size too. Settings in ModConfig/realistictreeheights.json.",
+  "version": "0.19.1",
   "side": "Universal",
   "requiredOnClient": true,
   "requiredOnServer": true,
   "dependencies": {
-    "game": "1.22.0"
+    "game": "*"
   }
 }

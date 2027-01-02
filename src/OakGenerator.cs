@@ -24,8 +24,8 @@ namespace RealisticTreeHeights;
 /// Blocks come from the oak's own treegen file: logs, leaves and branchy leaves.
 ///
 /// With slim branches (config SlimBranches) the same oak grows as one in a forest does: the trunk keeps its full width
-/// for 65% of the height, the main limbs leave it one above the other, and every limb and twig is a chain of
-/// <see cref="BlockTreeBranch"/>s that thins out from 12/16 of a block to 4/16 (<see cref="SlimLimbs"/>).
+/// for 65% of the height, the main limbs leave it one above the other, and every limb is a chain of
+/// <see cref="BlockTreeBranch"/>s that thins out from 12/16 of a block to 4/16 (<see cref="SlimLimbs"/>). Twigs stay leaves.
 /// </summary>
 public class OakGenerator : OwnTreeGenerator
 {
@@ -216,8 +216,7 @@ public class OakGenerator : OwnTreeGenerator
             var c = new Vec3d(T.X + r * k * Math.Cos(a), top - (top - bottom) * U(0.05f, 0.55f), T.Z + r * k * Math.Sin(a));
             var near = Nearest(c);
             if (near == null || near.DistanceTo(c) > R * 0.6) continue;
-            if (slim) limbs.Add(new List<Vec3d> { near, c }, 4, 4);
-            else v.Line(near, c, Branchy);
+            v.Line(near, c, Branchy);
             Clump(c, U(1.2f, 2.8f) * clumpScale);
         }
 

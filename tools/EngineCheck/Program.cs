@@ -39,6 +39,11 @@ if (calibrate)
     Calibration.Run(tools, Path.Combine(wg, "treegen"), sizes, n, Load, (c, name) => Measure(c, name, sizes, n));
     return 0;
 }
+if (args.Contains("othermod"))
+{
+    OtherModsCheck.Table(vs, args[Array.IndexOf(args, "othermod") + 1], tools, Load);
+    return 0;
+}
 var widthRows = new List<string>();
 
 var medians = new Dictionary<string, int>();
@@ -250,6 +255,37 @@ foreach (var (name, crown) in crownMedians)
     BranchCheck.Run(vs, tools, OakGenerator.TryCreate(new TreeGen(c, 0, ffs), c, 1f, 1f, BranchCheck.Ids(branchBlocks)), OakGenerator.TryCreate(new TreeGen(c, 0, ffs), c, 1f), types, q => sizes.Draw("englishoak", q), failures);
 }
 
+// Vines and moss on the oak, next to those on the game's own (stretched to the same height).
+{
+    var types = ChopCheck.Blocks(vs, "oak");
+    foreach (var kv in branchBlocks) types[kv.Key] = kv.Value;
+    ForestFloorSystem Floor() => (ForestFloorSystem)RuntimeHelpers.GetUninitializedObject(typeof(ForestFloorSystem));
+    TreeGenConfig Oak() { var o = Load(Path.Combine(wg, "treegen", "englishoak.json")); ChopCheck.Resolve(o, types); return o; }
+    var (c, tall, plain) = (Oak(), Oak(), Oak());
+    types = VineCheck.Blocks(types, c);
+    foreach (var o in new[] { tall, plain }) (o.treeBlocks.vinesBlock, o.treeBlocks.vinesEndBlock) = (c.treeBlocks.vinesBlock, c.treeBlocks.vinesEndBlock);
+    foreach (string step in new[] { "Scale", "ApplyWidths" })
+        modType.GetMethod(step, BindingFlags.NonPublic | BindingFlags.Static).Invoke(null, new object[] { new AssetLocation("game", "englishoak"), tall });
+    VineCheck.Run(new (string, ITreeGenerator, bool)[]
+    {
+        ("englishoak (game, unscaled)", new TreeGen(plain, 0, Floor()), false), ("englishoak (game, scaled)", new TreeGen(tall, 0, Floor()), false),
+        ("englishoak (mod generator, SlimBranches off)", OakGenerator.TryCreate(new TreeGen(c, 0, Floor()), c, 1f), true),
+        ("englishoak (mod generator)", OakGenerator.TryCreate(new TreeGen(c, 0, Floor()), c, 1f, 1f, BranchCheck.Ids(branchBlocks)), true),
+    }, types, q => sizes.Draw("englishoak", q), failures);
+    VineCheck.Moss("the oak", OakGenerator.TryCreate(new TreeGen(c, 0, Floor()), c, 1f, 1f, BranchCheck.Ids(branchBlocks)), types, q => sizes.Draw("englishoak", q), failures);
+
+    string file = Path.Combine(wg, "treegen", "weepingwillow.json");
+    if (File.Exists(file))
+    {
+        var w = Load(file);
+        var willow = ChopCheck.Blocks(vs, "willow", "weepingwillow");
+        ChopCheck.Resolve(w, willow);
+        willow = VineCheck.Blocks(willow, w);
+        VineCheck.Moss("the weeping willow", WillowGenerator.TryCreate(new TreeGen(w, 0, Floor()), w, 1f), willow, q => sizes.Draw("weepingwillow", q), failures);
+    }
+    Console.WriteLine();
+}
+
 // Slim branches on every other species.
 {
     var all = new List<BranchCheck.Species>();
@@ -270,7 +306,7 @@ foreach (var (name, crown) in crownMedians)
         var branches = BranchCheck.Blocks(tools, wood);
         foreach (var kv in branches) types[kv.Key] = kv.Value;
         var ids = BranchCheck.Ids(branches);
-        ITreeGenerator before = new TreeGen(c, 0, Floor()), slim = name == "weepingwillow" ? WillowGenerator.TryCreate(before, c, 1f, 1f, ids) : SlimTreeGenerator.TryCreate(before, c, ids);
+        ITreeGenerator before = new TreeGen(c, 0, Floor()), slim = name == "weepingwillow" ? WillowGenerator.TryCreate(before, c, 1f, 1f, ids) : SlimTreeGenerator.TryCreate(before, c, ids, !SlimTreeGenerator.MainLimbsOnly.Contains("game:" + name));
         if (name == "weepingwillow") before = WillowGenerator.TryCreate(before, c, 1f);
         all.Add(new(name, slim, before, types, q => sizes.Draw(name, q), false));
     }
@@ -288,7 +324,18 @@ foreach (var (name, crown) in crownMedians)
         all.Add(new(sp.Code.Substring(5), slim, NewTree(sp, c), types, q => NewTreeSize(sp, q), sp.Form is MangroveForm { PropRoots: true }));
     }
     BranchCheck.RunAll(all, Math.Min(n, 60), failures);
+
+    // Trunks on slopes: the same species and the oak.
+    var oakTypes = ChopCheck.Blocks(vs, "oak");
+    foreach (var kv in branchBlocks) oakTypes[kv.Key] = kv.Value;
+    var oak = Load(Path.Combine(wg, "treegen", "englishoak.json"));
+    ChopCheck.Resolve(oak, oakTypes);
+    all.Add(new("englishoak", OakGenerator.TryCreate(new TreeGen(oak, 0, Floor()), oak, 1f, 1f, BranchCheck.Ids(branchBlocks)), OakGenerator.TryCreate(new TreeGen(oak, 0, Floor()), oak, 1f), oakTypes, q => sizes.Draw("englishoak", q), false));
+    SlopeCheck.Run(all, NewTrees.All.Where(s => s.Form is MangroveForm).Select(s => s.Code.Substring(5)), failures);
 }
+
+// Trees from other mods: recognising them, and giving them their real species' size.
+OtherModsCheck.Run(tools, wg, props, Load, failures);
 
 // Mangroves standing in water on a sloping bottom.
 MangroveCheck.Run(vs, sp => NewTree(sp, Load(Path.Combine(wg, "treegen", sp.Source.Substring(5) + ".json"))), failures);
@@ -325,7 +372,7 @@ MangroveCheck.Run(vs, sp => NewTree(sp, Load(Path.Combine(wg, "treegen", sp.Sour
                     int x = cx * 32 + rnd.Next(32), z = cz * 32 + rnd.Next(32);
                     string gen = mix[rnd.Next(mix.Length)];
                     float r = Spacing.Radius("game:" + gen, sizes.Draw(gen, rnd));
-                    if (Spacing.TryReserve(x, z, r, (float)rnd.NextDouble())) placed.Add((x, z, r));
+                    if (Spacing.TryReserve(null, x, z, r, (float)rnd.NextDouble())) placed.Add((x, z, r));
                 }
             }
         // Leave out a 2-chunk border, where neighbours are missing.
@@ -362,6 +409,24 @@ foreach (var (name, sizeMul, loss) in new[] { ("englishoak", 1.6f, 0.08f), ("sco
     modType.GetMethod("Scale", BindingFlags.NonPublic | BindingFlags.Static).Invoke(null, new object[] { new AssetLocation("game", name), c });
     var s = Measure(c, name, sizes, n);
     Console.WriteLine($"| {name} (other mod: sizeMultiplier {sizeMul}, widthloss {loss}) | {v.med} / {v.p90} / {v.max} | {s.med} / {s.p90} / {s.max} | {v.blocks} -> {s.blocks} |");
+}
+
+// The same for the mod's own oak, which another mod's oak must not make taller.
+{
+    double Oak(float sizeMul)
+    {
+        var c = Load(Path.Combine(wg, "treegen", "englishoak.json"));
+        c.sizeMultiplier = sizeMul;
+        var oak = OakGenerator.TryCreate(new TreeGen(c, 0, (ForestFloorSystem)RuntimeHelpers.GetUninitializedObject(typeof(ForestFloorSystem))), c, RealisticTreeHeightsModSystem.UndoOtherMod("game:englishoak", c));
+        var rnd = new Random(1);
+        return Enumerable.Range(1, 50).Average(i =>
+        {
+            var world = FakeWorld.Create();
+            oak.GrowTree(world, new BlockPos(5000, 100, 5000, 0), new TreeGenParams { size = sizes.Draw("englishoak", rnd), skipForestFloor = true }, new NormalRandom(i));
+            return ((FakeWorld)(object)world).MaxY - 100;
+        });
+    }
+    if (Math.Abs(Oak(1.6f) - Oak(1.2f)) > 1) failures.Add($"The mod's oak is {Oak(1.6f):0} blocks tall with another mod's sizeMultiplier of 1.6, {Oak(1.2f):0} without");
 }
 
 foreach (var f in failures) Console.Error.WriteLine("FAILED: " + f);

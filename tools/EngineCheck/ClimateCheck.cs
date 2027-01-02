@@ -44,7 +44,7 @@ public static class ClimateCheck
     public static void Run(string vs, JObject props, List<string> failures)
     {
         var game = props["treegens"].Select(t => t.ToObject<TreeVariant>()).ToList();
-        var all = game.Concat(NewTrees.Variants(_ => 1f)).ToArray();
+        var all = game.Concat(NewTrees.Variants(_ => 1f, SeaLevel, WorldHeight)).ToArray();
         var (supplier, registry) = Supplier(all);
 
         Console.WriteLine($"The added species in worldgen: share of the trees the game's own code picks in dense forest ({Picks} picks per row; world 256 high, sea level 110).");
@@ -88,6 +88,31 @@ public static class ClimateCheck
                 if (expect == null && Share(s.Code) > 0) failures.Add($"{s.Code} spawns in the wrong climate: {label}");
                 if (expect != null && expect.Contains(s.Code) && Share(s.Code) <= 0) failures.Add($"{s.Code} never spawns in its climate: {label}");
             }
+        }
+        Console.WriteLine();
+        LowSea(failures);
+    }
+
+    /// <summary>The added species' height limits: unchanged at the game's sea level, and moved with a sea that another mod put lower.</summary>
+    private static void LowSea(List<string> failures)
+    {
+        Console.WriteLine("Height limits of the added species in blocks above the sea, in a world 256 high and in one 384 high with the sea at 110 (Realistic World):");
+        Console.WriteLine();
+        foreach (var v in NewTrees.Variants(_ => 1f, SeaLevel, WorldHeight))
+        {
+            string code = v.Generator.ToString();
+            var c = NewTrees.Find(code).Climate;
+            foreach (int height in new[] { 128, 192, 256, 320, 384, 512, 1024 })
+            {
+                var same = NewTrees.Variants(_ => 1f, (int)(0.4313725490196078 * height), height).Find(t => t.Generator.Equals(v.Generator));
+                if (same.MinHeight != c.MinHeight || same.MaxHeight != c.MaxHeight) failures.Add($"{code}: height limits change in an ordinary world {height} high");
+            }
+            var low = NewTrees.Variants(_ => 1f, SeaLevel, 384).Find(t => t.Generator.Equals(v.Generator));
+            float from = low.MinHeight * 384 - SeaLevel, to = low.MaxHeight * 384 - SeaLevel;
+            Console.WriteLine($"- {code.Substring(5)}: {v.MinHeight * 256 - SeaLevel:0} to {v.MaxHeight * 256 - SeaLevel:0}; {from:0} to {to:0}");
+            // A limit keeps its side of the sea, and its distance grows with the land above it, at most.
+            float stretch = (384f - SeaLevel) / (256 - SeaLevel), top = c.MaxHeight * 256 - SeaLevel;
+            if (from > Math.Max(0, c.MinHeight * 256 - SeaLevel) * stretch + 1 || Math.Abs(to - top * stretch) > 1) failures.Add($"{code}: height limits don't follow a lower sea ({from:0} to {to:0} blocks above it)");
         }
         Console.WriteLine();
     }

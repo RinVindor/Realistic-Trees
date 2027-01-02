@@ -126,6 +126,10 @@ public class ConiferGenerator : AddedTreeGenerator
         }
 
         double az = U(0, GameMath.TWOPI);
+        // With slim branches one branch of each ring is a limb, each a golden angle on from the last; the others stay leaves.
+        double limbAz = az;
+        bool bare = true;
+        int ring = 0;
         if (old) OldCrown();
         else
         {
@@ -134,7 +138,13 @@ public class ConiferGenerator : AddedTreeGenerator
                 double r = Radius(y);
                 int n = Math.Max(3, (int)Math.Round(r * form.BranchesPerRadius));
                 az += U(0.3f, 0.9f);
-                for (int i = 0; i < n; i++) Branch(y + U(-0.8f, 0.8f), az + i * GameMath.TWOPI / n + U(-0.25f, 0.25f), Math.Max(1, r * U(0.75f, 1.12f)));
+                limbAz += 2.4;
+                int limb = GameMath.Mod((int)Math.Round((limbAz - az) / GameMath.TWOPI * n), n);
+                for (int i = 0; i < n; i++)
+                {
+                    bare = i == limb && r >= 2.5;
+                    Branch(y + U(-0.8f, 0.8f), az + i * GameMath.TWOPI / n + U(-0.25f, 0.25f), Math.Max(1, r * U(0.75f, 1.12f)));
+                }
             }
         }
         limbs?.PutInto(v.Blocks, Slim);
@@ -151,8 +161,8 @@ public class ConiferGenerator : AddedTreeGenerator
                 double s = (d - from) / len;
                 double by = y + form.Rise * (d - from) - form.Droop * len * s * s;
                 double px = c + cos * d, pz = c + sin * d;
-                if (limbs == null) { if (s < 0.75) v.Put(px, by, pz, Branchy); }
-                else if (s < 0.65) path.Add(new Vec3d(px, by, pz));
+                if (limbs == null || !bare) { if (s < 0.75) v.Put(px, by, pz, Branchy); }
+                else if (s < 0.75) path.Add(new Vec3d(px, by, pz));
                 double w = Math.Max(s > 0.9 ? 0 : 1, (1 - s) * len * form.Spray);
                 if (s < 0.2) w = Math.Min(w, 1);
                 for (double o = -w; o <= w; o += 0.5)
@@ -161,7 +171,7 @@ public class ConiferGenerator : AddedTreeGenerator
                     if (Math.Abs(o) <= w * 0.6 && rand.NextFloat() < form.Fill * 0.5f) v.Put(px - sin * o, by + 1, pz + cos * o, Leaf);
                 }
             }
-            if (len > 1.5) limbs?.Add(path);
+            if (bare && len > 1.5) limbs?.Add(path, len >= 6 ? 12 : 10, 6);
         }
 
         // An old giant sequoia: a few heavy limbs at uneven heights that turn up at the end, each with
@@ -170,6 +180,7 @@ public class ConiferGenerator : AddedTreeGenerator
         {
             for (double y = crownBase; y < H - 3; y += form.RingSpacing * U(0.3f, 0.65f))
             {
+                bare = ring++ % 2 == 0; // every other limb; the rest hide in their clumps
                 double r = Radius(y);
                 az += 2.4 + U(-0.5f, 0.5f); // golden angle: limbs spread evenly around the trunk
                 double from = Math.Max(0.5, TrunkRadius(y)), len = Math.Max(1.5, r * U(0.6f, 1.1f) - from * 0.5);
@@ -183,20 +194,19 @@ public class ConiferGenerator : AddedTreeGenerator
                     double s = (double)i / steps, d = from + len * s, b = turn * s;
                     double by = y + len * (-0.15 * s + 0.45 * s * s);
                     var p = new Vec3d(c + Math.Cos(az + b) * d, by, c + Math.Sin(az + b) * d);
-                    if (limbs == null) v.Line(last, p, s <= thick ? Log : Branchy);
+                    if (limbs == null || !bare) v.Line(last, p, limbs == null && s <= thick ? Log : Branchy);
                     path.Add(p);
                     last = p;
                     if (s > 0.35 && (i % 2 == 0 || i == steps)) Clump(p, GameMath.Clamp(len * 0.3, 1.5, 2.7) * U(0.8f, 1.15f));
                 }
-                limbs?.Add(path, 12, 6);
+                if (bare) limbs?.Add(path, 12, 6);
             }
             // The rounded top.
             for (int i = 0; i < 5; i++)
             {
                 double a = i * GameMath.TWOPI / 5 + U(0, 1), d = U(0.5f, 2f);
                 var p = new Vec3d(c + Math.Cos(a) * d, H - U(2f, 5f), c + Math.Sin(a) * d);
-                if (limbs == null) v.Line(new Vec3d(c, p.Y - 1, c), p, Branchy);
-                else limbs.Add(new List<Vec3d> { new(c - 0.5, Math.Min(p.Y - 1, logTop + 0.5), c - 0.5), p });
+                v.Line(new Vec3d(c, p.Y - 1, c), p, Branchy);
                 Clump(p, U(1.5f, 2.2f));
             }
         }
