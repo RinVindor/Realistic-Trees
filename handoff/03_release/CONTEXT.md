@@ -16,7 +16,7 @@ Run after the change is merged to `main` and the user wants a release.
 2. Make sure the README tables match `tools/calibration.md` and the version line names the game
    versions that were checked.
 3. Build from `main`: `dotnet build -c Release -p:VintageStoryPath=<vs>`.
-4. Copy `bin/RealisticTreeHeights_<version>.zip` to `/mnt/project-files/realistic-tree-heights/`
+4. Copy `bin/RealisticTrees_<version>.zip` to `/mnt/project-files/realistic-tree-heights/`
    (earlier releases are kept there) and, if the user wants it installed, to their `Mods` folder
    (stage 02, step 6 has the rules).
 5. Update `handoff/STATUS.md`: new version, date, what it contains.

@@ -11,8 +11,8 @@ namespace RealisticTreeHeights;
 /// </summary>
 internal static class TreeGrowths
 {
-    /// <summary>Share of the game's chance that a leaf gets a strand under it: a crown has so many that the full chance gives twice the game's vines.</summary>
-    private const float UnderLeaves = 0.5f;
+    /// <summary>Share of the game's chance that a leaf of the mod's own trees gets a strand under it: a crown has so many that the full chance gives twice the game's vines.</summary>
+    public const float UnderLeaves = 0.5f;
 
     /// <summary>Moss on the sides of a log, most of it on the side away from the sun.</summary>
     public static void Moss(IBlockAccessor ba, BlockPos at, TreeGenBlocks blocks, TreeGenParams p, IRandom rand)
@@ -47,9 +47,10 @@ internal static class TreeGrowths
     /// The same under a block of plain leaves. The game wouldn't place vines there, because plain leaves have no solid
     /// side, but it lets them hang: BlockVines.ShouldReceiveServerGameTicks keeps a strand whose top is right under leaves.
     /// </summary>
-    public static void VinesUnderLeaves(IBlockAccessor ba, BlockPos at, TreeGenBlocks blocks, float chance, IRandom rand)
+    /// <param name="share">How much of the chance a leaf gets; the length follows the full chance.</param>
+    public static void VinesUnderLeaves(IBlockAccessor ba, BlockPos at, TreeGenBlocks blocks, float chance, float share, IRandom rand)
     {
-        if (!(chance > 0f) || !(rand.NextDouble() < chance * UnderLeaves) || blocks.vinesBlock == null) return;
+        if (!(chance > 0f) || !(rand.NextDouble() < chance * share) || blocks.vinesBlock == null) return;
         var face = BlockFacing.HORIZONTALS[rand.NextInt(4)];
         var section = Facing(ba, blocks.vinesBlock, face);
         if (section == null) return;

@@ -289,6 +289,7 @@ foreach (var (name, crown) in crownMedians)
 // Slim branches on every other species.
 {
     var all = new List<BranchCheck.Species>();
+    var withVines = new List<VineCheck.Species>();
     ForestFloorSystem Floor() => (ForestFloorSystem)RuntimeHelpers.GetUninitializedObject(typeof(ForestFloorSystem));
     foreach (var file in Directory.GetFiles(Path.Combine(wg, "treegen"), "*.json").OrderBy(f => f))
     {
@@ -309,7 +310,15 @@ foreach (var (name, crown) in crownMedians)
         ITreeGenerator before = new TreeGen(c, 0, Floor()), slim = name == "weepingwillow" ? WillowGenerator.TryCreate(before, c, 1f, 1f, ids) : SlimTreeGenerator.TryCreate(before, c, ids, !SlimTreeGenerator.MainLimbsOnly.Contains("game:" + name));
         if (name == "weepingwillow") before = WillowGenerator.TryCreate(before, c, 1f);
         all.Add(new(name, slim, before, types, q => sizes.Draw(name, q), false));
+        if (c.treeBlocks.vinesBlockCode == null) continue;
+        var plain = Load(file);
+        ChopCheck.Resolve(plain, types);
+        plain.treeBlocks.otherLogBlockCode = null;
+        var viny = VineCheck.Blocks(types, c);
+        (plain.treeBlocks.vinesBlock, plain.treeBlocks.vinesEndBlock) = (c.treeBlocks.vinesBlock, c.treeBlocks.vinesEndBlock);
+        withVines.Add(new(name, new TreeGen(plain, 0, Floor()), before, slim, viny, q => sizes.Draw(name, q)));
     }
+    VineCheck.RunAll(withVines, failures);
     foreach (var sp in NewTrees.All)
     {
         var types = ChopCheck.Blocks(vs, sp.Wood);

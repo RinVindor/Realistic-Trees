@@ -33,10 +33,10 @@ The loop for every change to the mod or its numbers. Repeat steps 2 to 5 until t
 5. **Check both game versions** when the change touches engine behaviour (reflection, Harmony, TreeGen):
    rebuild and rerun EngineCheck with the 1.23.0-rc.1 files. To run both at once, use a copy of the repo per version: they share `bin/` and `obj/`.
 6. **Hand the zip to the user for an in-game test.**
-   - Cloud session: copy `bin/RealisticTreeHeights_<version>.zip` to `/mnt/project-files/realistic-tree-heights/` (your own project's folder),
+   - Cloud session: copy `bin/RealisticTrees_<version>.zip` to `/mnt/project-files/realistic-tree-heights/` (your own project's folder),
      then into the user's `VintagestoryData/Mods` folder with the device tools.
    - You can't delete or overwrite files there. If a zip with the same mod id is already in `Mods`,
-     give the new one a distinct name (for example `RealisticTreeHeights_0.2.1-test1.zip`) and ask the user
+     give the new one a distinct name (for example `RealisticTrees_0.2.1-test1.zip`) and ask the user
      to remove the old one, or the game loads two copies.
    - Tell the user to start a new world (old chunks don't change) and try `/wgen tree <name> <size>`.
      Their `server-main.log` (in `VintagestoryData/Logs`) shows one `[RealisticTreeHeights]` line per generator.

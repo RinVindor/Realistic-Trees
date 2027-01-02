@@ -185,7 +185,7 @@ public abstract class OwnTreeGenerator : ITreeGenerator
         {
             p.Set(pos.X + cell.x, pos.Y + 1 + cell.y, pos.Z + cell.z);
             if (kind == Log) TreeGrowths.Moss(ba, p, b, treeGenParams, rand);
-            if (kind == Leaf) TreeGrowths.VinesUnderLeaves(ba, p, b, vines, rand);
+            if (kind == Leaf) TreeGrowths.VinesUnderLeaves(ba, p, b, vines, TreeGrowths.UnderLeaves, rand);
             else if (kind < Slim) TreeGrowths.Vines(ba, p, b, vines, rand);
         }
     }

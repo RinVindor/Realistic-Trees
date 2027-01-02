@@ -417,7 +417,7 @@ Needs the .NET 10 SDK and a Vintage Story install (for `VintagestoryAPI.dll`, `M
 dotnet build -c Release -p:VintageStoryPath="C:\path\to\Vintagestory"
 ```
 
-or set the `VINTAGE_STORY` environment variable. The mod zip is written to `bin/RealisticTreeHeights_<version>.zip`;
+or set the `VINTAGE_STORY` environment variable. The mod zip is written to `bin/RealisticTrees_<version>.zip`;
 drop it in `VintagestoryData/Mods`.
 
 ## Tools
