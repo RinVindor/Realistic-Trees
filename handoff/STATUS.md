@@ -71,6 +71,8 @@ zip without the conifer woods: don't use it.
 
 ## Verified
 
+- 0.19.0 on 1.22.7 and 1.23.0-rc.1 (2027-01-02): EngineCheck (300 trees) passes. Chopping leaves no more behind than in 0.17.0. A server of each
+  generated 126 chunk columns and grew every species, with no errors in the log and every slim branch joined to a trunk or another branch.
 - 0.17.0 (2027-01-02): servers of 1.22.7 and 1.23.0-rc.1 with a stand-in that marks every other 2x2 chunk columns: no mangrove of ours on
   1341 marked columns, over 600 on the 1340 others, and the stand-in's own trees grow. 1.22.7 with Realistic World 0.9.83 (no mark yet), 384 high,
   sea at 110: coast mangroves grow at the sea, and the game picks red mangroves in shallow tropical water again (0 of 5000 before).
