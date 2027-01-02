@@ -68,6 +68,21 @@ start of a newer version sets such values back to the default. Values for other 
 
 Changes take effect on the next world load. Check a tree in game with `/wgen tree <name> <size>`.
 
+## Finding a tree: `/rt goto`
+
+`/rt goto <tree> [km]` teleports you to the nearest tree of a kind that grows in the wild, within 4 km or the distance you add (up to 16):
+
+- `/rt goto mangrove` finds a red or black mangrove within 4 km, `/rt goto mangrove 16` within 16 km.
+- Any tree world generation plants works, by its code or a part of it: `oak`, `redwood`, `sequoia`, `walnut`, `black mangrove`. `/rt goto` alone lists them.
+
+It reads the climate, forest and sea maps first, then loads the likely places and looks for the tree's own logs, so what it finds is
+really there. Land nobody has visited is created where it looks, and stays in the world. A search takes seconds to a few minutes, and up
+to ten for 16 km. If it finds nothing it says why, for example that the warmest coast in range is too cold.
+
+Players need the `tp` privilege. From the server console it searches around spawn and only reports.
+
+Several trees share a wood (all pines, for example). In land from before the world was last started the command can't tell them apart, and says so.
+
 ## Trees from other mods
 
 The mod has a table of 138 real species with their height, crown width and trunk thickness

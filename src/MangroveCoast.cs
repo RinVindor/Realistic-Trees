@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.Reflection;
 using HarmonyLib;
 using Vintagestory.API.Common;
@@ -23,7 +24,8 @@ public class MangroveCoast
 {
     public const string Red = "game:redmangrove", Black = "game:blackmangrove";
     /// <summary>Yearly mean temperature (degrees C) below which no mangrove grows, and from which they grow to full size.</summary>
-    private const int MinTemp = 19, FullTemp = 25;
+    public const int MinTemp = 19;
+    private const int FullTemp = 25;
     private const int MaxDepth = 3, TriesPerChunk = 60, ChunkSize = 32;
     /// <summary>How far from salt water, in blocks, a black mangrove may stand, and how far above the water's surface.</summary>
     private static readonly int[] ShoreDistances = { 2, 5, 9 };
@@ -90,7 +92,7 @@ public class MangroveCoast
         int cx = request.ChunkX, cz = request.ChunkZ;
         var region = request.Chunks[0].MapChunk.MapRegion;
         // No sea near this chunk: nearly every chunk of most worlds ends here.
-        if (!AnySea(region.OceanMap, cx, cz)) return;
+        if (!AnySea(sapi, region.OceanMap, cx, cz)) return;
 
         float red = abundance(Red), black = abundance(Black);
         sapi.World.TreeGenerators.TryGetValue(new AssetLocation(Red), out var redGen);
@@ -114,7 +116,7 @@ public class MangroveCoast
         {
             int lx = rnd.NextInt(ChunkSize), lz = rnd.NextInt(ChunkSize), x = cx * ChunkSize + lx, z = cz * ChunkSize + lz;
             float roll = rnd.NextFloat(), kind = rnd.NextFloat(), sizeRoll = rnd.NextFloat(), room = rnd.NextFloat();
-            if (Lerp(region.BeachMap, cx, cz, lx, lz) > 0.5f * 255f) continue;
+            if (RegionMap.Lerp(sapi, region.BeachMap, cx, cz, lx, lz) > 0.5f * 255f) continue;
             // Groves with gaps between them, denser towards the middle.
             if (roll > (groves.Noise(x, z) - 0.42) * 6) continue;
             if (!Ground(pos.Set(x, 0, z), sea)) continue;
@@ -127,7 +129,7 @@ public class MangroveCoast
             string code = isRed ? Red : Black;
             if (gen == null || rnd.NextFloat() * often > (isRed ? red : black)) continue;
 
-            int climate = Climate4(region.ClimateMap, cx, cz, lx, lz);
+            int climate = RegionMap.Climate(sapi, region.ClimateMap, cx, cz, lx, lz);
             int temp = Climate.GetScaledAdjustedTemperature(climate >> 16 & 0xFF, 0), rain = Climate.GetRainFall(climate >> 8 & 0xFF, sea);
             if (temp < MinTemp) continue;
             // Cool and dry coasts only have low mangroves.
@@ -137,7 +139,7 @@ public class MangroveCoast
             float size = Math.Max(range.MinSize, GameMath.Lerp(range.MinSize, range.MaxSize, sizeRoll) * vigour);
 
             if (structures && Array.Exists(modifiers, m => m.PreventPlacementAt(x, z, ModStdWorldGen.TreesHashCode))) continue;
-            if (!Spacing.TryReserve(x, z, Spacing.Radius(code, size), room)) continue;
+            if (!Spacing.TryReserve(code, x, z, Spacing.Radius(code, size), room)) continue;
             gen.GrowTree(blocks, pos, new TreeGenParams { size = size, skipForestFloor = true }, rnd);
         }
     }
@@ -191,35 +193,62 @@ public class MangroveCoast
         return false;
     }
 
-    private bool AnySea(IntDataMap2D map, int cx, int cz)
+    /// <summary>False if the player turned this mangrove off.</summary>
+    public bool Plants(string code) => abundance(code) > 0;
+
+    /// <summary>False where it is too cold for any of the wanted mangroves, or the player turned those off.</summary>
+    public bool MayGrow(int temp, ICollection<string> wanted) => temp >= MinTemp && forestation > -1f && Often(wanted) > 0;
+
+    private float Often(ICollection<string> wanted) => (wanted.Contains(Red) ? abundance(Red) : 0) + (wanted.Contains(Black) ? abundance(Black) : 0);
+
+    /// <summary>
+    /// About how many of the wanted mangroves a chunk of a warm coast gets, from its bare terrain: the share of its ground that
+    /// <see cref="Plant"/> would accept. For choosing where to look (<see cref="TreeSearch"/>).
+    /// </summary>
+    public float Expected(IServerChunk[] chunks, int cx, int cz, ICollection<string> wanted)
+    {
+        var map = chunks[0].MapChunk;
+        if (groves == null || map.WorldGenTerrainHeightMap is not { } heights) return 0;
+        bool other = IsPlantedByOther(map);
+        int sea = TerraGenConfig.seaLevel - 1, samples = 0;
+        bool water = false;
+        float sum = 0;
+        for (int lx = 0; lx < ChunkSize; lx += 2)
+            for (int lz = 0; lz < ChunkSize; lz += 2)
+            {
+                samples++;
+                int y = heights[lz * ChunkSize + lx];
+                water |= y < sea;
+                if (y < sea - MaxDepth || y > sea + MaxRise) continue;
+                if (other) { sum += 0.5f; continue; } // it has rules of its own
+                var ground = chunks[y / ChunkSize];
+                ground.Unpack_ReadOnly();
+                var block = sapi.World.Blocks[ground.Data.GetBlockId((y % ChunkSize * ChunkSize + lz) * ChunkSize + lx, BlockLayersAccess.Solid)];
+                if (block.BlockMaterial is not (EnumBlockMaterial.Sand or EnumBlockMaterial.Gravel or EnumBlockMaterial.Soil)) continue;
+                if (RegionMap.Lerp(sapi, map.MapRegion.BeachMap, cx, cz, lx, lz) > 0.5f * 255f) continue;
+                sum += (float)GameMath.Clamp((groves.Noise(cx * ChunkSize + lx, cz * ChunkSize + lz) - 0.42) * 6, 0, 1);
+            }
+        // Ground without water in the chunk is mostly too far from the sea. The crowns need room, hence not every try counts.
+        return sum / samples * TriesPerChunk * 0.5f * (water ? 1f : 0.1f) * Math.Min(Often(wanted), 1f);
+    }
+
+    /// <summary>True if the shore of a sea may run through this chunk: there is sea around it, and not only deep sea.</summary>
+    public static bool MayBeShore(ICoreServerAPI sapi, IMapRegion region, int cx, int cz)
+    {
+        if (!AnySea(sapi, region.OceanMap, cx, cz)) return false;
+        for (int lx = 0; lx <= ChunkSize; lx += ChunkSize)
+            for (int lz = 0; lz <= ChunkSize; lz += ChunkSize)
+                if (RegionMap.Corner(sapi, region.OceanMap, cx, cz, lx, lz) < 200) return true;
+        return false;
+    }
+
+    private static bool AnySea(ICoreServerAPI sapi, IntDataMap2D map, int cx, int cz)
     {
         if (map?.Data == null || map.Data.Length == 0) return false;
         // One chunk around, for shores whose water is in the next chunk.
         for (int lx = -ChunkSize; lx <= 2 * ChunkSize; lx += ChunkSize)
             for (int lz = -ChunkSize; lz <= 2 * ChunkSize; lz += ChunkSize)
-                if (Corner(map, cx, cz, lx, lz) > 0) return true;
+                if (RegionMap.Corner(sapi, map, cx, cz, lx, lz) > 0) return true;
         return false;
     }
-
-    // The region maps hold a value every few chunks or blocks; these read them as the game's vegetation pass does.
-    private int RegionChunks => sapi.WorldManager.RegionSize / ChunkSize;
-
-    private int Corner(IntDataMap2D map, int cx, int cz, int lx, int lz)
-    {
-        float scale = (float)map.InnerSize / RegionChunks;
-        int x = GameMath.Clamp((int)((cx % RegionChunks + lx / (float)ChunkSize) * scale), 0, map.Size - map.TopLeftPadding - 1);
-        int z = GameMath.Clamp((int)((cz % RegionChunks + lz / (float)ChunkSize) * scale), 0, map.Size - map.TopLeftPadding - 1);
-        return map.GetUnpaddedInt(x, z);
-    }
-
-    private float Lerp(IntDataMap2D map, int cx, int cz, int lx, int lz)
-    {
-        if (map?.Data == null || map.Data.Length == 0) return 0;
-        return GameMath.BiLerp(Corner(map, cx, cz, 0, 0), Corner(map, cx, cz, ChunkSize, 0), Corner(map, cx, cz, 0, ChunkSize), Corner(map, cx, cz, ChunkSize, ChunkSize),
-            lx / (float)ChunkSize, lz / (float)ChunkSize);
-    }
-
-    private int Climate4(IntDataMap2D map, int cx, int cz, int lx, int lz) =>
-        GameMath.BiLerpRgbColor(lx / (float)ChunkSize, lz / (float)ChunkSize,
-            Corner(map, cx, cz, 0, 0), Corner(map, cx, cz, ChunkSize, 0), Corner(map, cx, cz, 0, ChunkSize), Corner(map, cx, cz, ChunkSize, ChunkSize));
 }

@@ -33,6 +33,10 @@ public class RealisticTreeHeightsModSystem : ModSystem
     private static readonly ConditionalWeakTable<TreeGenConfig, object> scaled = new();
     private static readonly FieldInfo configField = AccessTools.Field(typeof(TreeGen), "config");
 
+    /// <summary>What world generation picks trees from, the mod's species included, and the log each generator builds its trunk of.</summary>
+    private static TreeVariant[] worldgenTrees;
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, AssetLocation> trunkLogs = new();
+
     private Harmony harmony;
 
     public override bool ShouldLoad(EnumAppSide forSide) => forSide == EnumAppSide.Server;
@@ -89,7 +93,10 @@ public class RealisticTreeHeightsModSystem : ModSystem
             postfix: new HarmonyMethod(typeof(MangroveCoast), nameof(MangroveCoast.AfterGetRandomGen)) { priority = Priority.Last });
 
         // Mangroves in the sea: the game's tree pass doesn't plant on sand.
-        if (Abundance(MangroveCoast.Red) > 0 || Abundance(MangroveCoast.Black) > 0) new MangroveCoast(api, Abundance);
+        MangroveCoast coast = null;
+        if (Abundance(MangroveCoast.Red) > 0 || Abundance(MangroveCoast.Black) > 0) coast = new MangroveCoast(api, Abundance);
+
+        new GotoCommand(api, () => worldgenTrees, code => trunkLogs.TryGetValue(code, out var l) ? l : null, coast);
 
         // Catch generators that other mods register on their own, after vanilla loading.
         api.Event.ServerRunPhase(EnumServerRunPhase.RunGame, AfterLoadTreeGenerators);
@@ -106,6 +113,8 @@ public class RealisticTreeHeightsModSystem : ModSystem
         crownFactors = null;
         trunkDiameters = null;
         species = null;
+        worldgenTrees = null;
+        trunkLogs.Clear();
         Measured.Clear();
     }
 
@@ -185,6 +194,7 @@ public class RealisticTreeHeightsModSystem : ModSystem
         {
             if (kv.Value is not TreeGen gen) continue; // custom generator classes (ferns, bamboo, ...) are not JSON-driven
             if (configField.GetValue(gen) is not TreeGenConfig cfg) continue;
+            if (cfg.treeBlocks?.logBlockCode is { } wood) trunkLogs[kv.Key.ToString()] = wood;
             if (scaled.TryGetValue(cfg, out _)) continue;
             scaled.Add(cfg, null);
             if (species != null && IsFromOtherMod(kv.Key, cfg))
@@ -525,6 +535,7 @@ public class RealisticTreeHeightsModSystem : ModSystem
                 continue;
             }
             own.UseSlimBranches(SlimBranches(cfg));
+            trunkLogs[s.Code] = cfg.treeBlocks.logBlockCode;
             sapi.World.TreeGenerators[key] = own;
             if (config.LogChanges) log.Notification("[RealisticTreeHeights] {0}: added (about {1:0} m typical)", s.Code, s.Form.TypicalHeight * scale);
         }
@@ -556,7 +567,7 @@ public class RealisticTreeHeightsModSystem : ModSystem
             added.RemoveAll(t => !sapi.World.TreeGenerators.TryGetValue(t.Generator, out var gen) || gen is not AddedTreeGenerator);
             var all = new List<TreeVariant>(___treeGenProps.TreeGens);
             all.AddRange(added);
-            ___treeGenProps.TreeGens = all.ToArray();
+            ___treeGenProps.TreeGens = worldgenTrees = all.ToArray();
         }
         catch (Exception e) { log?.Error("[RealisticTreeHeights] Failed to add the mod's trees to world generation: {0}", e); }
     }

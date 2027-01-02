@@ -16,7 +16,8 @@ Newest first. The version on `main` is the one in `modinfo.json`.
 
 | Version | Date | Contents |
 | --- | --- | --- |
-| 0.19.0 | 2027-01-02 | Fewer slim branches: each tree has a few heavy limbs like the oak's with up to two forks each, and everything smaller is leaves (`SlimTreeGenerator.AddLimbs`). The user found 0.10.0's branches too many, and picked a style per species from a 3D comparison |
+| 0.19.0 | 2027-01-02 | Fewer slim branches: each tree has a few heavy limbs like the oak's with up to two forks each, and everything smaller is leaves (`SlimTreeGenerator.AddLimbs`). The user found 0.10.0's branches too many, and picked a style per species from a 3D comparison. Built on 0.18.0 |
+| 0.18.0 | 2027-01-02 | `/rt goto <tree> [km]` teleports to the nearest wild tree of a kind, mangroves included (`src/GotoCommand.cs`), and says why when there is none. The user asked for it to check that mangroves grow. Built on 0.17.0. Not tried by a player yet |
 | 0.17.0 | 2027-01-02 | Leaves mangroves to the user's Realistic World mod on the land it marks (`MangroveCoast.PlantedByOtherKey`), and plants them itself everywhere else. The added trees' height limits follow the sea where Realistic World puts it lower (`NewTrees.HeightShare`). Built on 0.15.1; 0.16.0 is the `/rt goto` work |
 | 0.15.1 | 2027-01-02 | Clicking an item in the creative inventory gives that item again: the added woods are in the client's list of woods too, not only the server's (`src/AddedWood.cs`). Built on 0.15.0 |
 | 0.15.0 | 2027-01-02 | 0.13.0 and 0.14.0 together, in one zip. No other change |

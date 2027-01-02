@@ -372,7 +372,7 @@ MangroveCheck.Run(vs, sp => NewTree(sp, Load(Path.Combine(wg, "treegen", sp.Sour
                     int x = cx * 32 + rnd.Next(32), z = cz * 32 + rnd.Next(32);
                     string gen = mix[rnd.Next(mix.Length)];
                     float r = Spacing.Radius("game:" + gen, sizes.Draw(gen, rnd));
-                    if (Spacing.TryReserve(x, z, r, (float)rnd.NextDouble())) placed.Add((x, z, r));
+                    if (Spacing.TryReserve(null, x, z, r, (float)rnd.NextDouble())) placed.Add((x, z, r));
                 }
             }
         // Leave out a 2-chunk border, where neighbours are missing.

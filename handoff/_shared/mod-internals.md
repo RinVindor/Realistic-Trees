@@ -207,6 +207,17 @@ is the why behind the code.
   generator needs its own entry.
 - Positions live in memory per chunk (last 16384 chunks), so chunks from an earlier session are unknown.
 
+## Finding trees (`/rt goto`)
+
+- `TreeSearch` peeks one chunk per map region (`PeekChunkColumn` to the Terrain pass, about 0.1 s each), which gives the region's maps without
+  saving anything. Peek no further than Terrain: the Vegetation pass would reserve room in `Spacing` for trees that don't exist.
+- It reads every fourth region first, then the others only where the climate fits. `TreePlaces` estimates trees per chunk with the rule of
+  `GetRandomGenForClimate`; For the coast the sea map is too rough (Realistic Rivers has
+  cliffs along most of it), so the bare terrain of each likely shore chunk is peeked too (`MangroveCoast.Expected`). Only the order of the tries depends on it: a hit is always read from the
+  blocks, whoever planted the tree.
+- `Spacing.TreesIn` tells apart trees with the same wood. It only knows this session's chunks.
+- Test it from the server console (`/rt goto mangrove 16`): it searches around spawn and writes the answer to the log.
+
 ## Changing a default
 
 
