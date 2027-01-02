@@ -3,7 +3,9 @@
 ## Game versions
 
 - Build and check against **Vintage Story 1.22.7** and **1.23.0-rc.1**. Both run on .NET 10, so the mod
-  targets `net10.0`. `modinfo.json` requires game 1.22.0 or later.
+  targets `net10.0`. `modinfo.json` asks for game `*` (any version) on purpose:
+  the game's mod list warns when the version named there has another major.minor than the running game, so no single number is free of
+  the warning on both 1.22 and 1.23, and `1.23.x` would refuse to load on 1.22. Keep the supported versions in the README.
 - Dedicated servers (game code and data, no textures) can be downloaded where the network allows `cdn.vintagestory.at`:
   `gamefiles/stable/vs_server_linux-x64_1.22.7.tar.gz`, `gamefiles/unstable/vs_server_linux-x64_1.23.0-rc.1.tar.gz` (the pre-releases were under `gamefiles/pre/`). They are enough to build and run EngineCheck.
 - **Don't use 1.23.0-pre3 to pre5** any more. Their install folders may still be on the PC and shared; ignore them. Up to pre5 `game:willow`
