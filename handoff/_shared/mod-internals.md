@@ -25,12 +25,25 @@ is the why behind the code.
   top; with a lower `widthloss` it may never run out of width and grows to the engine's 5000-block cap.
   The mod converts the curve into a plain loss that gives the same trunk length at a typical size, sets
   the curve to 1, then scales. If it can't (5000 steps or zero width), it leaves the tree alone.
-- **Unknown generators** (other mods' trees) get `UnknownGeneratorFactor` (2.5) and are skipped if
-  `sizeMultiplier` < `UnknownMinSizeMultiplier` (0.5), which catches shrubs.
+- **Other mods' trees** are sized from the species table (next section). Unrecognised ones get `UnknownGeneratorFactor`, which
+  is 1 (leave alone) since 0.14.0; the user chose that.
 - **Compensating for other tree mods:** `Defaults.Vanilla` stores each vanilla tree's original
   `sizeMultiplier` and trunk `widthloss`. If another mod changed them, the factor is reduced so the tree
   still lands near real height (`CompensateForOtherTreeMods`).
 - Factors are clamped to 0.1 to 20.
+
+## Other mods' trees (0.14.0)
+
+- `SizeOtherModsTrees` runs after the game's trees are scaled. `SpeciesTable.Identify` goes by generator name, then by the log's wood.
+- A mod can put its generators in the `game` domain (Wildcraft: Trees and Shrubs does), so `IsFromOtherMod` also looks at
+  the log's domain. Table names like `wildcrafttree:cedar` hold for that wood domain only, for mods that use a name for an unusual species.
+- There are no built-in factors for these trees, so `SpeciesFit` finds them at load: `TestGrowth` grows 15 trees with the real
+  `TreeGen` in an in-memory world and adjusts, up to 6 rounds. It runs in parallel, about 3 s for 89 trees.
+- **Branches without end:** too large a crown factor makes some generators branch for ever. `TestGrowth` stops a tree at
+  `SpeciesFit.MaxCalls` blocks and the fit backs off the crown.
+- `Measured` keeps the resulting crown and typical size for `CrownSpacing`.
+- The species sizes: heights from the source in each row, most crowns are estimates. To add a species, add a row; EngineCheck
+  fails on a name used twice or a missing source.
 
 ## Widths (`RealisticWidths`)
 
@@ -177,8 +190,8 @@ is the why behind the code.
   and too even. Default 0.55 was set to European old-growth medians (~340 trees/ha, ~75 large) and gives 300 and 87 since the 0.6.0 sizes; a config still at
   0.8 is reset to the new default on load.
 - Radius = `Defaults.CrownWidths` (EngineCheck crown medians with the mod applied, `crownWidth` in
-  `tools/widths.json`) / 2 x size / `TypicalSizes`, times configured/default crown factor. Unknown
-  generators: 10 blocks wide. Re-measure `crownWidth` when crown factors or shapes change; a new species
+  `tools/widths.json`) / 2 x size / `TypicalSizes`, times configured/default crown factor. Trees
+  from other mods: measured at load (`Measured`), unrecognised ones 10 blocks wide. Re-measure `crownWidth` when crown factors or shapes change; a new species
   generator needs its own entry.
 - Positions live in memory per chunk (last 16384 chunks), so chunks from an earlier session are unknown.
 

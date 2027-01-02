@@ -39,6 +39,11 @@ if (calibrate)
     Calibration.Run(tools, Path.Combine(wg, "treegen"), sizes, n, Load, (c, name) => Measure(c, name, sizes, n));
     return 0;
 }
+if (args.Contains("othermod"))
+{
+    OtherModsCheck.Table(vs, args[Array.IndexOf(args, "othermod") + 1], tools, Load);
+    return 0;
+}
 var widthRows = new List<string>();
 
 var medians = new Dictionary<string, int>();
@@ -329,6 +334,9 @@ foreach (var (name, crown) in crownMedians)
     SlopeCheck.Run(all, NewTrees.All.Where(s => s.Form is MangroveForm).Select(s => s.Code.Substring(5)), failures);
 }
 
+// Trees from other mods: recognising them, and giving them their real species' size.
+OtherModsCheck.Run(tools, wg, props, Load, failures);
+
 // Mangroves standing in water on a sloping bottom.
 MangroveCheck.Run(vs, sp => NewTree(sp, Load(Path.Combine(wg, "treegen", sp.Source.Substring(5) + ".json"))), failures);
 
@@ -401,6 +409,24 @@ foreach (var (name, sizeMul, loss) in new[] { ("englishoak", 1.6f, 0.08f), ("sco
     modType.GetMethod("Scale", BindingFlags.NonPublic | BindingFlags.Static).Invoke(null, new object[] { new AssetLocation("game", name), c });
     var s = Measure(c, name, sizes, n);
     Console.WriteLine($"| {name} (other mod: sizeMultiplier {sizeMul}, widthloss {loss}) | {v.med} / {v.p90} / {v.max} | {s.med} / {s.p90} / {s.max} | {v.blocks} -> {s.blocks} |");
+}
+
+// The same for the mod's own oak, which another mod's oak must not make taller.
+{
+    double Oak(float sizeMul)
+    {
+        var c = Load(Path.Combine(wg, "treegen", "englishoak.json"));
+        c.sizeMultiplier = sizeMul;
+        var oak = OakGenerator.TryCreate(new TreeGen(c, 0, (ForestFloorSystem)RuntimeHelpers.GetUninitializedObject(typeof(ForestFloorSystem))), c, RealisticTreeHeightsModSystem.UndoOtherMod("game:englishoak", c));
+        var rnd = new Random(1);
+        return Enumerable.Range(1, 50).Average(i =>
+        {
+            var world = FakeWorld.Create();
+            oak.GrowTree(world, new BlockPos(5000, 100, 5000, 0), new TreeGenParams { size = sizes.Draw("englishoak", rnd), skipForestFloor = true }, new NormalRandom(i));
+            return ((FakeWorld)(object)world).MaxY - 100;
+        });
+    }
+    if (Math.Abs(Oak(1.6f) - Oak(1.2f)) > 1) failures.Add($"The mod's oak is {Oak(1.6f):0} blocks tall with another mod's sizeMultiplier of 1.6, {Oak(1.2f):0} without");
 }
 
 foreach (var f in failures) Console.Error.WriteLine("FAILED: " + f);

@@ -24,6 +24,10 @@
   </ItemGroup>
 
   <ItemGroup>
+    <InternalsVisibleTo Include="EngineCheck" />
+  </ItemGroup>
+
+  <ItemGroup>
     <None Include="modinfo.json" CopyToOutputDirectory="PreserveNewest" />
     <None Include="modicon.png" CopyToOutputDirectory="PreserveNewest" Condition="Exists('modicon.png')" />
   </ItemGroup>

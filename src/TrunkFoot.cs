@@ -66,7 +66,8 @@ internal static class TrunkFoot
             for (int i = 1; i <= depth; i++)
             {
                 if (baseY - i <= 0) break;
-                if (ba.GetBlockId(p.Set(c.x, baseY - i, c.z)) == log(c)) continue; // a leaning trunk already has one here
+                var there = ba.GetBlock(p.Set(c.x, baseY - i, c.z));
+                if (there?.BlockMaterial == EnumBlockMaterial.Wood && there.Code?.Path.StartsWith("log") == true) continue; // a leaning trunk already has one here, perhaps with resin
                 if (!IsOpen(ba, p) && !IsSoil(ba, p)) break;
                 ba.SetBlock(log(c), p);
             }
