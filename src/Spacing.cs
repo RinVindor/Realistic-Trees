@@ -158,10 +158,13 @@ public static class Spacing
     private static int Floor(int v) => v >= 0 ? v / ChunkSize : (v + 1) / ChunkSize - 1;
     private static long Key(int cx, int cz) => ((long)cx << 32) | (uint)cz;
 
+    /// <summary>The generator itself, without the check for room.</summary>
+    internal static ITreeGenerator Unwrap(ITreeGenerator gen) => gen is SpacedTree spaced ? spaced.inner : gen;
+
     /// <summary>A worldgen tree that only grows if it has room for its crown.</summary>
     private sealed class SpacedTree : ITreeGenerator
     {
-        private readonly ITreeGenerator inner;
+        internal readonly ITreeGenerator inner;
         private readonly string code;
 
         public SpacedTree(ITreeGenerator inner, string code)

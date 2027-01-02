@@ -21,7 +21,8 @@ public class TreeSearch
     /// <param name="Exact">False if the land is from an earlier session and other trees have the same wood.</param>
     public sealed record Found(string Code, BlockPos Tree, bool Exact);
 
-    private readonly record struct Spot(int Cx, int Cz, float Trees, double Distance);
+    /// <param name="Shore">May be a coast for mangroves, but its terrain hasn't been looked at yet.</param>
+    private readonly record struct Spot(int Cx, int Cz, float Trees, double Distance, bool Shore);
 
     private const int ChunkSize = 32, RegionsAtOnce = 16, Coarse = 4, FirstBand = 4000;
     /// <summary>Trees per chunk from which a spot is tried before the land farther out is known.</summary>
@@ -53,6 +54,8 @@ public class TreeSearch
     /// <summary>The search ran out of time or tries with likely spots left.</summary>
     public bool GaveUp { get; private set; }
     public bool Running { get; private set; } = true;
+    /// <summary>How far out, in blocks, the maps have been read.</summary>
+    public double Mapped { get; private set; }
     public double Seconds => time.Elapsed.TotalSeconds;
 
     /// <param name="logs">The trunk blocks of each tree to look for.</param>
@@ -113,11 +116,12 @@ public class TreeSearch
         // Nearest first, as far as the maps are known; what is less likely, or hasn't been tried by then, comes at the end.
         bool mapped = samples.Count == 0 && regions.Count == 0 && band >= radius;
         double known = mapped ? double.MaxValue : samples.Count > 0 ? bandBefore : regions.Count > 0 ? regions.Peek().distance : band;
+        Mapped = Math.Min(known, radius);
         Spot? best = null;
         if (!mapped || Tries < MaxLikelyTries)
             foreach (var s in spots)
-                if (s.Trees >= Likely && s.Distance <= known && Tries < MaxLikelyTries && (best == null || s.Distance < best.Value.Distance)) best = s;
-        if (best == null && mapped && spots.Count > 0) best = spots.MaxBy(s => s.Trees / (1000 + s.Distance));
+                if ((s.Shore || s.Trees >= Likely) && s.Distance <= known && Tries < MaxLikelyTries && (best == null || s.Distance < best.Value.Distance)) best = s;
+        if (best == null && mapped && spots.Count > 0) best = spots.Exists(s => s.Shore) ? spots.Find(s => s.Shore) : spots.MaxBy(s => s.Trees / (1000 + s.Distance));
 
         bool late = Seconds > MaxSeconds || Tries >= MaxTries;
         if (late && (best != null || !mapped))
@@ -125,6 +129,7 @@ public class TreeSearch
             GaveUp = true;
             Finish(uncertain);
         }
+        else if (best is { Shore: true }) ReadShores(known);
         else if (best is { } spot) Try(spot);
         else if (samples.Count > 0) ReadMaps(samples);
         else if (regions.Count > 0) ReadMaps(regions);
@@ -183,9 +188,37 @@ public class TreeSearch
             {
                 double d = Distance(cx * ChunkSize + ChunkSize / 2, cz * ChunkSize + ChunkSize / 2);
                 if (d > radius) continue;
-                float trees = Places.Expected(region, cx, cz, ground);
-                if (trees > 0.01f) spots.Add(new(cx, cz, trees, d));
+                float trees = Places.Expected(region, cx, cz, ground, out bool shore);
+                // A try covers the chunks around it too, so every other shore chunk each way is enough.
+                shore &= cx % 2 == 0 && cz % 2 == 0;
+                if (shore || trees > 0.01f) spots.Add(new(cx, cz, trees, d, shore));
             }
+    }
+
+    /// <summary>
+    /// The sea map only says roughly where the coast is, and most of it can be cliffs. So the game makes the bare terrain of the
+    /// nearest chunks there, which takes far less than a whole chunk, and those without low ground at the sea are dropped.
+    /// </summary>
+    private void ReadShores(double known)
+    {
+        var batch = spots.Where(s => s.Shore && s.Distance <= known).OrderBy(s => s.Distance).Take(RegionsAtOnce).ToList();
+        spots.RemoveAll(batch.Contains);
+        var answer = Await(batch.Count);
+        foreach (var s in batch)
+            sapi.WorldManager.PeekChunkColumn(s.Cx, s.Cz, new ChunkPeekOptions
+            {
+                UntilPass = EnumWorldGenPass.Terrain,
+                OnGenerated = columns =>
+                {
+                    try
+                    {
+                        if (!Running || !columns.TryGetValue(new Vec2i(s.Cx, s.Cz), out var column)) return;
+                        float trees = Math.Max(s.Trees, Places.ExpectedOnShore(column, s.Cx, s.Cz));
+                        if (trees > 0.01f) spots.Add(s with { Trees = trees, Shore = false });
+                    }
+                    finally { answer(); }
+                },
+            });
     }
 
     private void Try(Spot s)

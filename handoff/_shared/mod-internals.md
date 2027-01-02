@@ -173,6 +173,12 @@ is the why behind the code.
 - `MangroveCoast` leaves a chunk at once if the region's `OceanMap` is 0 around it. It skips sandy beaches
   (`BeachMap` over 0.5, as in `GenBlockLayers.GenBeach`) and asks `GenVegetationAndPatches.patchMod` (private, by reflection)
   so nothing grows into story locations. 1.23 has a separate `SeedWorldgen`, read by reflection because 1.22 lacks it.
+- **Realistic World** (the user's other mod, id `realisticrivers`) picks the mangroves' spots on its own land and grows this mod's trees there
+  through `World.TreeGenerators`. It marks each such chunk column in the Terrain pass with map chunk moddata `realisticrivers:mangroves` = { 1 }, and
+  only if it does grow them (agreed 2027-01-02, from its 0.9.84). `MangroveCoast` and the tree pass's red mangroves skip marked columns
+  (`IsPlantedByOther`). No mark, no skip: so the two mods can't both leave a coast bare. Don't rename the key or the generator codes on one side only.
+- Realistic World (0.9.81 on) also puts the sea at block 110 in worlds of any height and moves the height limits in `treengenproperties.json`. The
+  species in `NewTrees` aren't in that file, so `NewTrees.HeightShare` moves theirs, from `TerraGenConfig.seaLevel`.
 - `OwnTreeGenerator.ShapeAt` lets a tree adapt to its place (water depth); `AfterPlacing` runs once its blocks are in.
 - EngineCheck's `MangroveCheck` grows them in a small sea; `ENGINECHECK_DUMP=<folder>` writes the blocks as CSV for drawing.
 
@@ -194,6 +200,17 @@ is the why behind the code.
   from other mods: measured at load (`Measured`), unrecognised ones 10 blocks wide. Re-measure `crownWidth` when crown factors or shapes change; a new species
   generator needs its own entry.
 - Positions live in memory per chunk (last 16384 chunks), so chunks from an earlier session are unknown.
+
+## Finding trees (`/rt goto`)
+
+- `TreeSearch` peeks one chunk per map region (`PeekChunkColumn` to the Terrain pass, about 0.1 s each), which gives the region's maps without
+  saving anything. Peek no further than Terrain: the Vegetation pass would reserve room in `Spacing` for trees that don't exist.
+- It reads every fourth region first, then the others only where the climate fits. `TreePlaces` estimates trees per chunk with the rule of
+  `GetRandomGenForClimate`; For the coast the sea map is too rough (Realistic Rivers has
+  cliffs along most of it), so the bare terrain of each likely shore chunk is peeked too (`MangroveCoast.Expected`). Only the order of the tries depends on it: a hit is always read from the
+  blocks, whoever planted the tree.
+- `Spacing.TreesIn` tells apart trees with the same wood. It only knows this session's chunks.
+- Test it from the server console (`/rt goto mangrove 16`): it searches around spawn and writes the answer to the log.
 
 ## Changing a default
 

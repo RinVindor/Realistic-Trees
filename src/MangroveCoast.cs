@@ -18,6 +18,7 @@ namespace RealisticTreeHeights;
 /// <see cref="MaxDepth"/> blocks deep and at its edge, black mangroves on the low ground behind them.
 /// The coast alternates between groves and open stretches, and stays open where the game puts a sandy beach.
 /// Fresh water in the tropics is left to the game's tree pass (see <see cref="NewTrees"/>).
+/// Both stay out of chunk columns where another mod plants these trees itself (see <see cref="IsPlantedByOther"/>).
 /// </summary>
 public class MangroveCoast
 {
@@ -29,6 +30,15 @@ public class MangroveCoast
     /// <summary>How far from salt water, in blocks, a black mangrove may stand, and how far above the water's surface.</summary>
     private static readonly int[] ShoreDistances = { 2, 5, 9 };
     private const int MaxRise = 2;
+
+    /// <summary>
+    /// The mark on a chunk column where Realistic World (mod id realisticrivers) picks the mangroves' spots and grows this
+    /// mod's trees on them. That mod sets it before the Vegetation pass, and only where it does grow them: a version that
+    /// doesn't never sets it, so one of the two mods always plants.
+    /// </summary>
+    public const string PlantedByOtherKey = "realisticrivers:mangroves";
+
+    private static int markLogged;
 
     private static readonly FieldInfo modifiersField = AccessTools.Field(typeof(GenVegetationAndPatches), "patchMod");
 
@@ -45,6 +55,7 @@ public class MangroveCoast
     {
         sapi = api;
         this.abundance = abundance;
+        markLogged = 0;
         api.Event.InitWorldGenerator(Init, "standard");
         api.Event.GetWorldgenBlockAccessor(p => blocks = p.GetBlockAccessor(true));
         api.Event.ChunkColumnGeneration(OnChunkColumn, EnumWorldGenPass.Vegetation, "standard");
@@ -72,6 +83,12 @@ public class MangroveCoast
 
     private void Plant(IChunkColumnGenerateRequest request)
     {
+        if (IsPlantedByOther(request.Chunks[0].MapChunk))
+        {
+            if (System.Threading.Interlocked.Exchange(ref markLogged, 1) == 0) sapi.Logger.Notification("[RealisticTreeHeights] Realistic World places the mangroves on its own land.");
+            return;
+        }
+
         int cx = request.ChunkX, cz = request.ChunkZ;
         var region = request.Chunks[0].MapChunk.MapRegion;
         // No sea near this chunk: nearly every chunk of most worlds ends here.
@@ -127,6 +144,30 @@ public class MangroveCoast
         }
     }
 
+    /// <summary>Whether another mod plants the mangroves of this chunk column (<see cref="PlantedByOtherKey"/>).</summary>
+    public static bool IsPlantedByOther(IMapChunk column) => column?.GetModdata(PlantedByOtherKey) is { Length: > 0 };
+
+    /// <summary>
+    /// Harmony postfix on WgenTreeSupplier.GetRandomGenForClimate, after <see cref="Spacing"/>'s: a mangrove the game's tree
+    /// pass picks doesn't grow where another mod plants them. The generator in the game's registry, which that mod uses, stays as it is.
+    /// </summary>
+    public static void AfterGetRandomGen(ref TreeGenInstance __result)
+    {
+        if (__result?.treeGen is { } gen && Spacing.Unwrap(gen) is MangroveGenerator) __result.treeGen = new UnlessPlantedByOther(gen);
+    }
+
+    private sealed class UnlessPlantedByOther : ITreeGenerator
+    {
+        private readonly ITreeGenerator inner;
+
+        public UnlessPlantedByOther(ITreeGenerator inner) => this.inner = inner;
+
+        public void GrowTree(IBlockAccessor blockAccessor, BlockPos pos, TreeGenParams treeGenParams, IRandom random)
+        {
+            if (!IsPlantedByOther(blockAccessor.GetMapChunkAtBlockPos(pos))) inner.GrowTree(blockAccessor, pos, treeGenParams, random);
+        }
+    }
+
     /// <summary>Lowers pos to the ground block, looking from just above the shore. False where the ground is too high, too deep, rock, or taken.</summary>
     private bool Ground(BlockPos pos, int sea)
     {
@@ -155,18 +196,40 @@ public class MangroveCoast
     /// <summary>False if the player turned this mangrove off.</summary>
     public bool Plants(string code) => abundance(code) > 0;
 
-    /// <summary>About how many of the wanted mangroves a chunk of the coast gets. For choosing where to look (<see cref="TreePlaces"/>).</summary>
-    public float Expected(IMapRegion region, int cx, int cz, int temp, ICollection<string> wanted)
+    /// <summary>False where it is too cold for any of the wanted mangroves, or the player turned those off.</summary>
+    public bool MayGrow(int temp, ICollection<string> wanted) => temp >= MinTemp && forestation > -1f && Often(wanted) > 0;
+
+    private float Often(ICollection<string> wanted) => (wanted.Contains(Red) ? abundance(Red) : 0) + (wanted.Contains(Black) ? abundance(Black) : 0);
+
+    /// <summary>
+    /// About how many of the wanted mangroves a chunk of a warm coast gets, from its bare terrain: the share of its ground that
+    /// <see cref="Plant"/> would accept. For choosing where to look (<see cref="TreeSearch"/>).
+    /// </summary>
+    public float Expected(IServerChunk[] chunks, int cx, int cz, ICollection<string> wanted)
     {
-        float often = (wanted.Contains(Red) ? abundance(Red) : 0) + (wanted.Contains(Black) ? abundance(Black) : 0);
-        if (failed || groves == null || temp < MinTemp || forestation <= -1f || !(often > 0)) return 0;
-        int good = 0;
-        for (int lx = 4; lx < ChunkSize; lx += 8)
-            for (int lz = 4; lz < ChunkSize; lz += 8)
-                if (RegionMap.Lerp(sapi, region.BeachMap, cx, cz, lx, lz) <= 0.5f * 255f && groves.Noise(cx * ChunkSize + lx, cz * ChunkSize + lz) > 0.5) good++;
-        // The shore itself is a small part of the chunk, and crowns need room.
-        // Never quite zero: another mod may plant mangroves by rules of its own.
-        return Math.Max(0.02f, good / 16f * 3f * Math.Min(often, 1f));
+        var map = chunks[0].MapChunk;
+        if (groves == null || map.WorldGenTerrainHeightMap is not { } heights) return 0;
+        bool other = IsPlantedByOther(map);
+        int sea = TerraGenConfig.seaLevel - 1, samples = 0;
+        bool water = false;
+        float sum = 0;
+        for (int lx = 0; lx < ChunkSize; lx += 2)
+            for (int lz = 0; lz < ChunkSize; lz += 2)
+            {
+                samples++;
+                int y = heights[lz * ChunkSize + lx];
+                water |= y < sea;
+                if (y < sea - MaxDepth || y > sea + MaxRise) continue;
+                if (other) { sum += 0.5f; continue; } // it has rules of its own
+                var ground = chunks[y / ChunkSize];
+                ground.Unpack_ReadOnly();
+                var block = sapi.World.Blocks[ground.Data.GetBlockId((y % ChunkSize * ChunkSize + lz) * ChunkSize + lx, BlockLayersAccess.Solid)];
+                if (block.BlockMaterial is not (EnumBlockMaterial.Sand or EnumBlockMaterial.Gravel or EnumBlockMaterial.Soil)) continue;
+                if (RegionMap.Lerp(sapi, map.MapRegion.BeachMap, cx, cz, lx, lz) > 0.5f * 255f) continue;
+                sum += (float)GameMath.Clamp((groves.Noise(cx * ChunkSize + lx, cz * ChunkSize + lz) - 0.42) * 6, 0, 1);
+            }
+        // Ground without water in the chunk is mostly too far from the sea. The crowns need room, hence not every try counts.
+        return sum / samples * TriesPerChunk * 0.5f * (water ? 1f : 0.1f) * Math.Min(Often(wanted), 1f);
     }
 
     /// <summary>True if the shore of a sea may run through this chunk: there is sea around it, and not only deep sea.</summary>

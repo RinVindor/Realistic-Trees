@@ -84,7 +84,7 @@ public class GotoCommand
         void Report(float _)
         {
             if (!mine.Running) return;
-            Say($"Still looking for {name} ({mine.Seconds:0} s, {mine.Tries} places checked).");
+            Say($"Still looking for {name} ({mine.Seconds:0} s). I have read the maps out to {mine.Mapped / 1000:0.0} km and checked {mine.Tries} {(mine.Tries == 1 ? "place" : "places")} for trees.");
             sapi.Event.RegisterCallback(Report, ReportEverySeconds * 1000);
         }
         sapi.Event.RegisterCallback(Report, ReportEverySeconds * 1000);
@@ -101,7 +101,7 @@ public class GotoCommand
         }
         var at = found.Tree.ToLocalPosition(sapi);
         string what = found.Exact ? $"Found: {Name(Path(found.Code))}"
-            : $"Found a tree of {logOf(found.Code).Path.Split('-').ElementAtOrDefault(2)} wood, which may be {name} or a relative: this land is from before you last started the world";
+            : $"Found a tree of {logOf(found.Code).Path.Split('-').ElementAtOrDefault(2)} wood, which may be {name} or a relative. I can't tell which: the land is from before you last started the world, or another mod planted the tree";
         say($"{what}, {Away(centre, found.Tree)}, at {at.X}, {at.Y}, {at.Z} ({s.Seconds:0} s).");
         if (player?.Entity == null || player.ConnectionState != EnumClientState.Playing) return;
         player.Entity.TeleportTo(Beside(found.Tree, player.Entity.Pos));
@@ -123,7 +123,7 @@ public class GotoCommand
             if (p.WarmestCoast == int.MinValue) return none + "They grow along the sea, and there is no sea coast in range." + farther;
             if (p.WarmestCoast < MangroveCoast.MinTemp)
                 return none + $"They need a coast with a yearly average of {MangroveCoast.MinTemp} °C or more, and the warmest coast in range has {p.WarmestCoast} °C ({Away(centre, p.WarmestCoastAt)})." + farther;
-            return none + "The warm coasts in range have no room for them." + farther;
+            return none + "The warm coasts in range are cliffs, sandy beaches or open stretches." + farther;
         }
         var climates = worldgenTrees().Where(v => wanted.Contains(v.Generator.ToString())).ToList();
         string needs = string.Join(", or ", climates.Select(v => $"{v.MinTemp} to {v.MaxTemp} °C with {Percent(v.MinRain)} to {Percent(v.MaxRain)}% rain").Distinct());

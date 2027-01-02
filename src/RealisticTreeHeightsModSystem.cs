@@ -88,6 +88,10 @@ public class RealisticTreeHeightsModSystem : ModSystem
                 postfix: new HarmonyMethod(typeof(Spacing), nameof(Spacing.AfterGetRandomGen)));
         }
 
+        // The game's tree pass leaves out mangroves where Realistic World plants them. Last, so that Spacing still knows the tree.
+        harmony.Patch(AccessTools.Method(typeof(WgenTreeSupplier), nameof(WgenTreeSupplier.GetRandomGenForClimate)),
+            postfix: new HarmonyMethod(typeof(MangroveCoast), nameof(MangroveCoast.AfterGetRandomGen)) { priority = Priority.Last });
+
         // Mangroves in the sea: the game's tree pass doesn't plant on sand.
         MangroveCoast coast = null;
         if (Abundance(MangroveCoast.Red) > 0 || Abundance(MangroveCoast.Black) > 0) coast = new MangroveCoast(api, Abundance);
@@ -559,7 +563,7 @@ public class RealisticTreeHeightsModSystem : ModSystem
         try
         {
             if (sapi == null || ___treeGenProps?.TreeGens == null) return;
-            var added = NewTrees.Variants(Abundance);
+            var added = NewTrees.Variants(Abundance, TerraGenConfig.seaLevel, sapi.WorldManager.MapSizeY);
             added.RemoveAll(t => !sapi.World.TreeGenerators.TryGetValue(t.Generator, out var gen) || gen is not AddedTreeGenerator);
             var all = new List<TreeVariant>(___treeGenProps.TreeGens);
             all.AddRange(added);

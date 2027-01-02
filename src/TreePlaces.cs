@@ -42,8 +42,10 @@ public class TreePlaces
 
     /// <summary>About how many trees of the wanted kinds a chunk gets.</summary>
     /// <param name="ground">The height of some ground near here. Hills are only known once the land exists, so sea level is tried too.</param>
-    public float Expected(IMapRegion region, int cx, int cz, int ground)
+    /// <param name="shore">True if a shore warm enough for the wanted mangroves may run through here. Where exactly only the terrain shows.</param>
+    public float Expected(IMapRegion region, int cx, int cz, int ground, out bool shore)
     {
+        shore = false;
         if (region.ClimateMap?.Data is not { Length: > 0 } || region.ForestMap?.Data is not { Length: > 0 }) return 0;
         int sea = TerraGenConfig.seaLevel, middle = ChunkSize / 2;
         int climate = RegionMap.Climate(sapi, region.ClimateMap, cx, cz, middle, middle);
@@ -52,22 +54,24 @@ public class TreePlaces
         if (temp > Warmest) (Warmest, WarmestAt) = (temp, new BlockPos(cx * ChunkSize + middle, sea, cz * ChunkSize + middle, 0));
         Driest = Math.Min(Driest, rain); Wettest = Math.Max(Wettest, rain);
 
-        float expected = 0;
         if (MangroveCoast.MayBeShore(sapi, region, cx, cz))
         {
             if (temp > WarmestCoast) (WarmestCoast, WarmestCoastAt) = (temp, new BlockPos(cx * ChunkSize + middle, sea, cz * ChunkSize + middle, 0));
-            if (coast != null) expected += coast.Expected(region, cx, cz, temp, wanted);
+            shore = coast != null && coast.MayGrow(temp, wanted);
         }
 
         float forest = GameMath.Clamp(RegionMap.Lerp(sapi, region.ForestMap, cx, cz, middle, middle) + forestation * 255f, 0f, 255f);
         float trees = TriesPerChunk * Math.Max(LeastChance, forest * forest / (255f * 255f));
-        if (forestation <= -1f) return expected;
+        if (forestation <= -1f) return 0;
         // Land at sea level is only likely where the ground we know of isn't far above it. Whether there is fresh water isn't known.
         float low = (float)Math.Exp(-Math.Max(0, ground - sea) / 15.0);
         float land = Math.Max(Share(climate, (int)forest, sea + 2, false) * low, Share(climate, (int)forest, Math.Max(ground, sea), false));
         float water = Share(climate, (int)forest, sea - 2, true) * low * 0.01f;
-        return expected + trees * Math.Max(land, water);
+        return trees * Math.Max(land, water);
     }
+
+    /// <summary>About how many of the wanted mangroves grow in a chunk, from its bare terrain.</summary>
+    public float ExpectedOnShore(IServerChunk[] chunks, int cx, int cz) => coast.Expected(chunks, cx, cz, wanted);
 
     /// <summary>True if the climate somewhere in the region is at least close to what one of the wanted trees needs.</summary>
     public bool ClimateFits(IMapRegion region, int firstX, int firstZ, int chunks)
