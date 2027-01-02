@@ -64,6 +64,11 @@ public class RealisticTreeHeightsModSystem : ModSystem
         harmony.Patch(AccessTools.Method(typeof(TreeGeneratorsUtil), nameof(TreeGeneratorsUtil.LoadTreeGenerators)),
             postfix: new HarmonyMethod(typeof(RealisticTreeHeightsModSystem), nameof(AfterLoadTreeGenerators)));
 
+        // Trunks on slopes. The mod's other generators do this themselves; this is for trees the game's own still grows.
+        harmony.Patch(AccessTools.Method(typeof(TreeGen), nameof(TreeGen.GrowTree)),
+            prefix: new HarmonyMethod(typeof(RealisticTreeHeightsModSystem), nameof(BeforeGrowTree)),
+            postfix: new HarmonyMethod(typeof(RealisticTreeHeightsModSystem), nameof(AfterGrowTree)));
+
         // Worldgen reads its list of trees in WgenTreeSupplier.LoadTrees; the mod's own species go on the end.
         harmony.Patch(AccessTools.Method(typeof(WgenTreeSupplier), "LoadTrees"),
             postfix: new HarmonyMethod(typeof(RealisticTreeHeightsModSystem), nameof(AfterLoadTrees)));
@@ -116,6 +121,44 @@ public class RealisticTreeHeightsModSystem : ModSystem
         if (configured != null) foreach (var kv in configured) d[new AssetLocation(kv.Key).ToString()] = kv.Value;
         return d;
     }
+
+    /// <summary>Harmony prefix on TreeGen.GrowTree: no tree where worldgen would put it half over a cliff (see <see cref="TrunkFoot"/>).</summary>
+    internal static bool BeforeGrowTree(TreeGen __instance, IBlockAccessor ba, BlockPos pos, TreeGenParams treeGenParams)
+    {
+        if (ba is not IWorldGenBlockAccessor || FootConfig(__instance) is not { } cfg) return true;
+        // The trunks this tree will have at its foot; the size's small random part isn't known yet.
+        float size = treeGenParams.size * cfg.sizeMultiplier + cfg.sizeVar.avg;
+        var foot = new List<(int x, int z)>();
+        foreach (var t in cfg.trunks)
+            if (t.probability >= 1f && (t is not TrunkColumn column || size * t.widthMultiplier >= column.MinWidth))
+                foot.Add((pos.X + (int)Math.Floor(t.dx), pos.Z + (int)Math.Floor(t.dz)));
+        return TrunkFoot.Depths(ba, pos.dimension, pos.Y + cfg.yOffset + 1, foot) != null;
+    }
+
+    /// <summary>Harmony postfix on TreeGen.GrowTree: carries the trunk down to the ground. By now pos includes the tree's yOffset.</summary>
+    internal static void AfterGrowTree(TreeGen __instance, IBlockAccessor ba, BlockPos pos, bool __runOriginal)
+    {
+        if (!__runOriginal || FootConfig(__instance) is not { } cfg) return;
+        var p = new BlockPos(pos.dimension);
+        var logs = new Dictionary<(int x, int z), int>();
+        bool Own(int id) => id > 0 && ba.GetBlock(id) is { BlockMaterial: EnumBlockMaterial.Wood } && cfg.treeBlocks.blockIds.Contains(id);
+        // A leaning trunk can start next to its own spot, and its first log can be one lower than a straight one's.
+        foreach (var t in cfg.trunks)
+            for (int dx = -1; dx <= 1; dx++)
+                for (int dz = -1; dz <= 1; dz++)
+                    for (int y = 0; y <= 1; y++)
+                    {
+                        var c = (x: pos.X + (int)Math.Floor(t.dx) + dx, z: pos.Z + (int)Math.Floor(t.dz) + dz);
+                        int id = ba.GetBlockId(p.Set(c.x, pos.Y + y, c.z));
+                        if (Own(id)) logs[c] = id == cfg.treeBlocks.otherLogBlockId ? cfg.treeBlocks.logBlockId : id;
+                    }
+        var depths = TrunkFoot.Depths(ba, pos.dimension, pos.Y + 1, logs.Keys, Own);
+        if (depths != null) TrunkFoot.Place(ba, pos.dimension, pos.Y + 1, depths, c => logs[c]);
+    }
+
+    /// <summary>The config of a tree whose trunk may need a foot; null for shrubs and what can't be read.</summary>
+    private static TreeGenConfig FootConfig(TreeGen gen) =>
+        configField?.GetValue(gen) is TreeGenConfig { trunks.Length: > 0, treeBlocks: not null, sizeMultiplier: >= 0.5f } cfg ? cfg : null;
 
     private static void AfterLoadTreeGenerators()
     {

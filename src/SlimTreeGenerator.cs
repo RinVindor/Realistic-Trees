@@ -259,6 +259,11 @@ public class SlimTreeGenerator : ITreeGenerator
     /// <summary>Builds the limbs and places the tree: trunk, leaves, then branches from the trunk outwards.</summary>
     private void Place(Growing g, TreeGenParams p)
     {
+        // A leaning trunk's first log can be one lower than a straight one's.
+        var foot = new Dictionary<(int x, int z), int>();
+        foreach (var (c, id) in g.Trunk) if (c.y is 0 or 1) foot[(g.Pos.X + c.x, g.Pos.Z + c.z)] = id;
+        var depths = TrunkFoot.Depths(g.Ba, g.Pos.dimension, g.Pos.Y + 1, foot.Keys);
+        if (depths == null) return; // half over a cliff
         var limbs = new SlimLimbs(1f);
         limbs.AddTrunk(g.Trunk.Keys);
         foreach (var limb in g.Limbs) AddLimb(g, limbs, limb);
@@ -274,6 +279,7 @@ public class SlimTreeGenerator : ITreeGenerator
             TreeGrowths.Vines(g.Ba, at, config.treeBlocks, p.vinesGrowthChance, g.Rand);
             if (outline != null) OwnTreeGenerator.MarkOutline(outline, cell.x, cell.z);
         }
+        TrunkFoot.Place(g.Ba, g.Pos.dimension, g.Pos.Y + 1, depths, c => foot[c]);
         limbs.Place((cell, kind) =>
         {
             if (cell.x == 0 && cell.y == 0 && cell.z == 0) return false; // the ground the tree stands on
@@ -286,6 +292,7 @@ public class SlimTreeGenerator : ITreeGenerator
         foreach (var cell in g.Leaves)
         {
             if (limbs.Has(cell)) continue;
+            if (depths.TryGetValue((g.Pos.X + cell.x, g.Pos.Z + cell.z), out int depth) && cell.y <= 0 && cell.y > -depth) continue; // the trunk's foot
             var at = g.At.Set(g.Pos.X + cell.x, g.Pos.Y + cell.y, g.Pos.Z + cell.z);
             if (at.Y <= 0 || at.Y >= g.Ba.MapSizeY) continue;
             g.Ba.SetBlock(g.LeavesId, at);

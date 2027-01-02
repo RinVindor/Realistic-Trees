@@ -16,6 +16,7 @@ Newest first. The version on `main` is the one in `modinfo.json`.
 
 | Version | Date | Contents |
 | --- | --- | --- |
+| 0.13.0 | 2027-01-02 | Trunks reach the ground on slopes, and worldgen leaves out trees that would hang over a cliff (`src/TrunkFoot.cs`, `SlopeCheck.cs`). The user chose this over raising the soil or keeping the cliff trees. Built on 0.12.1 |
 | 0.12.1 | 2027-01-02 | 0.12.0 with 0.11.4's `modinfo.json` fix. A test zip of 0.12.0 without it went to the user |
 | 0.12.0 | 2027-01-02 | The oak has vines and trunk moss, the weeping willow trunk moss (`src/TreeGrowths.cs`), at the game's chances. Check for both in EngineCheck (`VineCheck.cs`) |
 | 0.11.4 | 2027-01-02 | No more "This mod requests game version 1.22.0" warning in the 1.23 mod list: `modinfo.json` asks for game `*`. No code change |
@@ -70,6 +71,7 @@ zip without the conifer woods: don't use it.
 
 **Not seen in the game client yet** (checked with EngineCheck and servers only). Ask the user how these look:
 
+- 0.13.0 trunks on slopes, with and without the Rooted Forests mod (the user plays with it), in newly generated hilly land.
 - 0.12.0 vines and moss on oaks, in newly generated land with a wet climate.
 - 0.11.3 black willow, in newly generated land. It aims at 20 m tall and 13 m wide (Wikipedia: 10-30 m; NC State: 70-80 ft, 30-60 ft wide). Its
   limbs are short and thin, so it has few places to land on.

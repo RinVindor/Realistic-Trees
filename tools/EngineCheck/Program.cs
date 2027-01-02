@@ -319,6 +319,14 @@ foreach (var (name, crown) in crownMedians)
         all.Add(new(sp.Code.Substring(5), slim, NewTree(sp, c), types, q => NewTreeSize(sp, q), sp.Form is MangroveForm { PropRoots: true }));
     }
     BranchCheck.RunAll(all, Math.Min(n, 60), failures);
+
+    // Trunks on slopes: the same species and the oak.
+    var oakTypes = ChopCheck.Blocks(vs, "oak");
+    foreach (var kv in branchBlocks) oakTypes[kv.Key] = kv.Value;
+    var oak = Load(Path.Combine(wg, "treegen", "englishoak.json"));
+    ChopCheck.Resolve(oak, oakTypes);
+    all.Add(new("englishoak", OakGenerator.TryCreate(new TreeGen(oak, 0, Floor()), oak, 1f, 1f, BranchCheck.Ids(branchBlocks)), OakGenerator.TryCreate(new TreeGen(oak, 0, Floor()), oak, 1f), oakTypes, q => sizes.Draw("englishoak", q), false));
+    SlopeCheck.Run(all, NewTrees.All.Where(s => s.Form is MangroveForm).Select(s => s.Code.Substring(5)), failures);
 }
 
 // Mangroves standing in water on a sloping bottom.

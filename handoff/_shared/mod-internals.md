@@ -50,6 +50,21 @@ is the why behind the code.
   (their width comes from leaning or forked trunks). Kapok aims at a 20 m crown: 30 m cost over ten times
   the blocks.
 
+### Trunks on slopes (`src/TrunkFoot.cs`, since 0.13.0)
+
+- Every trunk's lowest logs start at one height, so on a slope the downhill ones hung in the air: 196 of 602 wide trunks on a 1.22.7 server.
+  `TrunkFoot.Depths` says how many logs to add below each (null: worldgen wants the tree over a cliff, leave it out), `Place` adds them.
+  `OwnTreeGenerator` and `SlimTreeGenerator` call both; trees the game's `TreeGen` still grows get them from a Harmony prefix and postfix on
+  `TreeGen.GrowTree`. Mangroves opt out (`HasTrunkFoot`): they carry their own roots down.
+- The limit is 4 blocks, or the trunk's width if that is more, or giant sequoias (8 wide) would vanish from every steeper hill.
+- Worldgen is told apart by `IWorldGenBlockAccessor`; a sapling (bulk accessor) or `/wgen tree` always grows.
+- **Rooted Forests** only changes how logs are drawn. It draws roots on an upright `log-grown-*` (and redwood sections) whose block below is soil, sand
+  or gravel with a solid top, and its 2x2 roots only fit a foot that goes down one block at a time. So the uphill logs sink into the soil to
+  match, and the added logs are plain ones, never resin logs.
+- Traps: `redwoodpine` has `yOffset` -2, so its foot is underground and its middle can be soil: copy each column's own log. A leaning trunk's first
+  log can be one block lower than a straight one's.
+- `tools/EngineCheck/SlopeCheck.cs` grows every species on four slopes and at a cliff.
+
 ## Shapes (`RealisticShapes`)
 
 - `src/Shapes.cs` changes the branching of generators that look wrong at real size. Order per generator:

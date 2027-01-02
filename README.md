@@ -349,6 +349,10 @@ two trees can still end up close.
   longer to chop: a bit under twice as long as in the unmodded game for a typical oak.
 - A tree with more than one trunk column grows through solid blocks in its way instead of stopping, as
   vanilla redwoods already do. Thick trunks can cut into cliffs.
+- On a slope, every log at the foot of a trunk goes on down to the ground, up to 4 blocks (up to 8 under the widest giant
+  sequoias). In new land no tree grows where its trunk would hang over a bigger drop; saplings you plant there still grow.
+  Chopping leaves the logs below your cut standing, so stumps on slopes can be taller. With the Rooted Forests mod,
+  the roots follow the ground down.
 - Vanilla also spawns small oaks and kapoks from its shrub list. They use the same generators, so they
   scale too and read as young trees.
 - Only trees built from `worldgen/treegen/*.json` are affected. Generators written as code (vanilla ferns

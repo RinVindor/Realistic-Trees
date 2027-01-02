@@ -178,6 +178,8 @@ public class MangroveGenerator : AddedTreeGenerator
         }
     }
 
+    protected override bool HasTrunkFoot => false;
+
     /// <summary>Carries roots down to ground that slopes away, and turns sand and gravel at and under the water line into mud.</summary>
     protected override void AfterPlacing(IBlockAccessor ba, BlockPos pos, Dictionary<(int x, int y, int z), int> blocks, IRandom rand)
     {
