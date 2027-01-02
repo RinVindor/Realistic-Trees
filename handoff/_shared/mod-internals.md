@@ -84,6 +84,10 @@ is the why behind the code.
   A new generator gets this from the base class; add it to the chop test in EngineCheck.
   In rc.1 the weeping willow's leaves have the felling group `weepingwillow`, but its logs have `willow`, so its crown stayed in the air;
   `AddedWood.JoinWeepingWillow` gives those leaves the logs' group. Drop it once the game does so itself.
+- **Vines and moss (`src/TreeGrowths.cs`).** Only worldgen passes a chance for them (`TreeGenParams`); saplings and `/wgen tree` get 0. The blocks come from
+  the treegen file, so a tree without them there gets none. `BlockVines` holds on to solid sides (logs, branchy leaves), not plain leaves, so in a crown
+  of plain leaves `VinesUnderLeaves` places strands right below a leaf, where the game's tick (`ShouldReceiveServerGameTicks`) leaves them alone. Its
+  rate (half the game's chance) gives as many strands as the game's oak of that height.
 - **Slim branches (`SlimBranches`).** `treebranch-{wood}-{size}-{parent}`: one straight piece of wood from the
   block's centre to the centre of the block it grows from (26 directions, `d`/`une`/...; five sizes in sixteenths). No block
   entity, unlike fruit trees. `SlimLimbs` turns limb paths into chains of them, never thicker than the piece before.

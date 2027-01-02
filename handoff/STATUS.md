@@ -16,6 +16,7 @@ Newest first. The version on `main` is the one in `modinfo.json`.
 
 | Version | Date | Contents |
 | --- | --- | --- |
+| 0.12.0 | 2027-01-02 | The oak has vines and trunk moss, the weeping willow trunk moss (`src/TreeGrowths.cs`), at the game's chances. Check for both in EngineCheck (`VineCheck.cs`) |
 | 0.11.3 | 2026-12-30 | For 1.23.0-rc.1: the mod's willow generator now grows `weepingwillow`, the new black willow (`willow`) has its own factors, `IfAboveSize` works with slim branches, black willow trunks fall together, the weeping willow's leaves fall with it, and names and seed chances follow rc.1. `ConfigVersion` 3 |
 | 0.11.2 | 2026-12-26 | A factor of 1.0 no longer means "keep the game's own tree" (user's call: the mod's trees should be the only ones). Config files with such values go back to the defaults once (`ConfigVersion` 2) |
 | 0.11.0 | 2026-12-25 | Sugi, hinoki, momi fir and giant sequoia have their own wood, leaves, seeds and saplings, as the mangroves do (`src/AddedWood.cs`, which was `MangroveWood.cs`). Tree shapes unchanged |
@@ -67,6 +68,7 @@ zip without the conifer woods: don't use it.
 
 **Not seen in the game client yet** (checked with EngineCheck and servers only). Ask the user how these look:
 
+- 0.12.0 vines and moss on oaks, in newly generated land with a wet climate.
 - 0.11.3 black willow, in newly generated land. It aims at 20 m tall and 13 m wide (Wikipedia: 10-30 m; NC State: 70-80 ft, 30-60 ft wide). Its
   limbs are short and thin, so it has few places to land on.
 - 0.11.0 wood of the sugi, hinoki, momi fir and giant sequoia (textures and shapes), and those four trees themselves (0.5.0).
@@ -79,7 +81,8 @@ zip without the conifer woods: don't use it.
 
 - Trees grown by a version before 0.4.3 keep their old leaves. About 1 oak in 5 (measured in 0.4.3, before slim branches) is over the axe's limit of
   2500 blocks, so part of its crown is left to decay.
-- The mod's own generators place no vines or moss, which the game's oak (both) and willow (moss) have.
+- The game's trees that grow with slim branches (`SlimTreeGenerator`: kapoks, black willow and so on) keep vines on their trunks only: their
+  crowns lost the solid branchy leaves that vines hold on to. `TreeGrowths.VinesUnderLeaves` does it for the oak.
 - `oldenglishoak` still uses the game's generator.
 - Medians are on target, but the largest trees go past real records (redwood: about 1 in 15 over 116 m).
 - Planted saplings are sized 0.6 to 1.1 by the game, so they grow a bit shorter than wild trees of the rarer species.

@@ -226,6 +226,9 @@ twisting limbs, made of logs and branchy leaves:
 - a crown of leaf clumps over a broad, flattened dome that reaches further on some sides than others,
   each clump joined to the nearest limb by branchy leaves. The underside stays open, so the limbs show.
 
+Oaks carry vines and trunk moss, and weeping willows trunk moss, like the game's own trees. World generation decides how much: vines need
+rain over about half of the scale, and get more common the wetter and warmer it is. Trees from saplings and `/wgen tree` have neither, as in the game.
+
 Typical oak, either way: 22 m tall with a 21-22 m crown (real: 20-30 m, open-grown crown 20-25 m), about 900 blocks
 (fewer than the stretched vanilla oak) and about 1 ms per tree. Height and crown follow the `game:englishoak`
 `Generators` and `CrownFactors` entries in the same way as the willow. The old English oak

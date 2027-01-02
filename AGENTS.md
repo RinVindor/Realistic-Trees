@@ -29,6 +29,7 @@ measured tables, are in [`README.md`](README.md). The version is in `modinfo.jso
 | `src/OwnTreeGenerator.cs` | Base class for the mod's own generators (placing, forest floor) |
 | `src/WillowGenerator.cs`, `src/OakGenerator.cs` | The weeping willow and English oak generators |
 | `src/TreeBranch.cs`, `src/SlimLimbs.cs`, `src/SlimTreeGenerator.cs` | The slim branch block, turning limb paths into chains of it, and growing the game's own trees with it. Block file and shapes are **generated** by `tools/gen_branches.py` |
+| `src/TreeGrowths.cs` | Vines and moss on trees, as the game's generator places them |
 | `src/NewTrees.cs`, `src/ConiferGenerator.cs` | The species the mod adds (sugi, hinoki, momi fir, giant sequoia) and their generator |
 | `src/MangroveGenerator.cs`, `src/MangroveCoast.cs` | The mangroves, and the pass that plants them along the sea |
 | `src/AddedWood.cs`, `assets/` | The added species' own woods: added to the game's wood files at start-up. Textures, shapes and names are **generated** by `tools/gen_wood.py` |
