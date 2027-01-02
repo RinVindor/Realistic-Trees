@@ -72,8 +72,8 @@ public class TreeHeightConfig
     public bool RealisticShapes = true;
 
     /// <summary>
-    /// Give trees real branches: slim pieces of wood that thin out towards the tips and that players can stand on, in
-    /// place of logs and solid leaf blocks. The English oak's trunk then also keeps its full width up into the crown.
+    /// Give trees real main limbs: slim pieces of wood that thin out towards the tips and that players can stand on, in
+    /// place of logs and solid leaf blocks. Smaller branches are leaves. The English oak's trunk then also keeps its full width up into the crown.
     /// Set to false for limbs of logs and leaves, as before 0.9.0. Only affects trees grown from then on.
     /// </summary>
     public bool SlimBranches = true;

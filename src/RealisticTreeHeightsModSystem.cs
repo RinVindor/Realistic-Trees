@@ -460,7 +460,7 @@ public class RealisticTreeHeightsModSystem : ModSystem
                 if (config.LogChanges) log.Notification("[RealisticTreeHeights] {0}: no branch blocks for its wood ({1}), keeps logs and leaves for limbs", key, cfg.treeBlocks.logBlockCode);
                 continue;
             }
-            sapi.World.TreeGenerators[key] = SlimTreeGenerator.TryCreate(gen, cfg, ids);
+            sapi.World.TreeGenerators[key] = SlimTreeGenerator.TryCreate(gen, cfg, ids, !SlimTreeGenerator.MainLimbsOnly.Contains(key.ToString()));
             count++;
         }
         return count;

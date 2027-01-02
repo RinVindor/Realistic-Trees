@@ -306,7 +306,7 @@ foreach (var (name, crown) in crownMedians)
         var branches = BranchCheck.Blocks(tools, wood);
         foreach (var kv in branches) types[kv.Key] = kv.Value;
         var ids = BranchCheck.Ids(branches);
-        ITreeGenerator before = new TreeGen(c, 0, Floor()), slim = name == "weepingwillow" ? WillowGenerator.TryCreate(before, c, 1f, 1f, ids) : SlimTreeGenerator.TryCreate(before, c, ids);
+        ITreeGenerator before = new TreeGen(c, 0, Floor()), slim = name == "weepingwillow" ? WillowGenerator.TryCreate(before, c, 1f, 1f, ids) : SlimTreeGenerator.TryCreate(before, c, ids, !SlimTreeGenerator.MainLimbsOnly.Contains("game:" + name));
         if (name == "weepingwillow") before = WillowGenerator.TryCreate(before, c, 1f);
         all.Add(new(name, slim, before, types, q => sizes.Draw(name, q), false));
     }

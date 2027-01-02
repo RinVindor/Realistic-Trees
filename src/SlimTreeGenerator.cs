@@ -13,8 +13,8 @@ namespace RealisticTreeHeights;
 /// <summary>
 /// Grows a tree of the game's own generator with slim branches (<see cref="BlockTreeBranch"/>). It takes the same steps
 /// as TreeGen.growBranch, with the same config and the same random numbers, so height, crown and the places of the limbs
-/// stay what they were. But it keeps the path of every limb, and builds the limbs from branch blocks instead of logs
-/// and solid branchy leaves. Trunks stay logs, and the leaves stay where they were.
+/// stay what they were. But it keeps the path of every limb, and builds a few main limbs from branch blocks. The
+/// other limbs are leaves. Trunks stay logs, and the leaves stay where they were.
 /// </summary>
 public class SlimTreeGenerator : ITreeGenerator
 {
@@ -28,28 +28,34 @@ public class SlimTreeGenerator : ITreeGenerator
     private readonly TreeGenBlocks blocks; // the config's, without resin logs: those need the original's own state
     private readonly ForestFloorSystem forestFloor;
     private readonly int[] branchIds;
+    private readonly bool forks; // whether the main limbs fork
     private readonly float[] trunkAboveSize; // per trunk: smaller trees grow without it
 
     /// <summary>The game's generator this one stands in for.</summary>
     public ITreeGenerator Original { get; }
+
+    /// <summary>Trees with half as many main limbs as the others, and no forks. The user chose these by eye.</summary>
+    public static readonly HashSet<string> MainLimbsOnly = new() { "game:bristleconepine", "game:kapok", "game:largekapok", "game:oldkapok" };
 
     private static readonly FieldInfo ifAboveSize = AccessTools.Field(typeof(TreeGenBranch), "IfAboveSize"); // since 1.23.0-rc.1; not in 1.22
     private static readonly MethodInfo clone = AccessTools.Method(typeof(object), "MemberwiseClone");
 
     /// <summary>Null if it isn't the game's generator, or a tree without limbs (cypress) or a shrub.</summary>
     /// <param name="branchIds">The slim branch blocks of the tree's wood (<see cref="BlockTreeBranch.Ids"/>).</param>
-    public static SlimTreeGenerator TryCreate(ITreeGenerator original, TreeGenConfig cfg, int[] branchIds)
+    /// <param name="forks">False for half as many main limbs, without forks (<see cref="MainLimbsOnly"/>).</param>
+    public static SlimTreeGenerator TryCreate(ITreeGenerator original, TreeGenConfig cfg, int[] branchIds, bool forks = true)
     {
         if (original is not TreeGen || branchIds == null || !HasLimbs(cfg)) return null;
-        return new SlimTreeGenerator(original, cfg, branchIds);
+        return new SlimTreeGenerator(original, cfg, branchIds, forks);
     }
 
     /// <summary>Whether a tree has limbs to replace: not a shrub, and not only a trunk.</summary>
     public static bool HasLimbs(TreeGenConfig cfg) =>
         cfg?.treeBlocks != null && cfg.trunks?.Length > 0 && cfg.branches?.Length > 0 && cfg.sizeMultiplier >= 0.5f && cfg.treeBlocks.logBlockId > 0;
 
-    private SlimTreeGenerator(ITreeGenerator original, TreeGenConfig cfg, int[] branchIds)
+    private SlimTreeGenerator(ITreeGenerator original, TreeGenConfig cfg, int[] branchIds, bool forks)
     {
+        this.forks = forks;
         Original = original;
         config = cfg;
         this.branchIds = branchIds;
@@ -65,6 +71,11 @@ public class SlimTreeGenerator : ITreeGenerator
     /// <summary>One limb, or the top of a trunk where it gets thinner than a log.</summary>
     private sealed class Limb
     {
+        /// <summary>0 for the top of a trunk, 1 for a limb of a trunk, 2 for a fork of that, and so on.</summary>
+        public int Depth;
+        public readonly List<Limb> Children = new();
+        /// <summary>The step of the parent it leaves from.</summary>
+        public int From;
         /// <summary>Where it leaves its parent, then every step. Relative to the tree's base.</summary>
         public readonly List<Vec3d> Path = new();
         /// <summary>For each step after the first point: whether the game would place a log or branchy leaves there.</summary>
@@ -79,7 +90,7 @@ public class SlimTreeGenerator : ITreeGenerator
         public IBlockAccessor Ba;
         public BlockPos Pos, At;
         public IRandom Rand;
-        public int SubType, LeavesId;
+        public int SubType, LeavesId, BranchyId;
         public readonly Dictionary<(int x, int y, int z), int> Placed = new(); // what the game would have placed so far
         public readonly Dictionary<(int x, int y, int z), int> Trunk = new();
         public readonly List<(int x, int y, int z)> Leaves = new();
@@ -90,6 +101,7 @@ public class SlimTreeGenerator : ITreeGenerator
     {
         var g = new Growing { Ba = ba, Pos = pos, At = new BlockPos(pos.dimension), Rand = rand, SubType = rand.NextInt(8) };
         g.LeavesId = blocks.GetLeaves(0, g.SubType);
+        g.BranchyId = blocks.GetLeaves(LogWidth, g.SubType); // with this tree's number, so the axe takes them
         float size = treeGenParams.size * config.sizeMultiplier + config.sizeVar.nextFloat(1f, rand);
         pos.Up(config.yOffset);
         var first = config.trunks[0];
@@ -157,7 +169,7 @@ public class SlimTreeGenerator : ITreeGenerator
     }
 
     // TreeGen.growBranch, step for step.
-    private void Grow(Growing g, TreeGenBranch branch, int depth, float dx, float dy, float dz, float vert, float hori, float width, float dieAt, float trunkLoss, bool wideTrunk)
+    private void Grow(Growing g, TreeGenBranch branch, int depth, float dx, float dy, float dz, float vert, float hori, float width, float dieAt, float trunkLoss, bool wideTrunk, Limb parent = null)
     {
         if (depth > 30) return;
         var rand = g.Rand;
@@ -165,9 +177,10 @@ public class SlimTreeGenerator : ITreeGenerator
         float spacing = branch.branchSpacing.nextFloat(1f, rand), start = branch.branchStart.nextFloat(1f, rand);
         float quantity = branch.branchQuantity.nextFloat(1f, rand), multiplier = branch.branchWidthMultiplier.nextFloat(1f, rand);
         float lastBranch = 0f, length = width / loss, perStep = 1f / (width / loss);
-        var limb = new Limb();
+        var limb = new Limb { Depth = depth, From = parent == null ? 0 : parent.Path.Count - 1 };
         limb.Path.Add(new Vec3d(dx, dy, dz));
         g.Limbs.Add(limb);
+        parent?.Children.Add(limb);
         float footX = dx, footZ = dz;
 
         for (int step = 1; width > 0f && step <= 5000; step++)
@@ -210,12 +223,12 @@ public class SlimTreeGenerator : ITreeGenerator
             lastBranch = far;
             float count = branch.branchQuantityEvolve != EvolvingNatFloat.NoValueSet ? branch.branchQuantityEvolve.nextFloat(quantity, sequence) : branch.branchQuantity.nextFloat(1f, rand);
             if (rand.NextDouble() < count % 1.0) count++;
-            width = Fork(g, (int)count, branch, depth + 1, width, multiplier, sequence, h, dx + trunkOffsetX, dy, dz + trunkOffsetZ, trunkLoss);
+            width = Fork(g, limb, (int)count, branch, depth + 1, width, multiplier, sequence, h, dx + trunkOffsetX, dy, dz + trunkOffsetZ, trunkLoss);
         }
     }
 
     // TreeGen.GrowBranchesHere, step for step.
-    private float Fork(Growing g, int count, TreeGenBranch branch, int depth, float width, float multiplier, float sequence, float hori, float dx, float dy, float dz, float trunkLoss)
+    private float Fork(Growing g, Limb parent, int count, TreeGenBranch branch, int depth, float width, float multiplier, float sequence, float hori, float dx, float dy, float dz, float trunkLoss)
     {
         var rand = g.Rand;
         float last = 0f, minApart = Math.Min((float)Math.PI / 5f, branch.branchHorizontalAngle.var / 5f);
@@ -233,7 +246,7 @@ public class SlimTreeGenerator : ITreeGenerator
             float childWidth = branch.branchWidthMultiplierEvolve != EvolvingNatFloat.NoValueSet
                 ? width * branch.branchWidthMultiplierEvolve.nextFloat(multiplier, sequence)
                 : branch.branchWidthMultiplier.nextFloat(width, rand);
-            Grow(g, child, depth, dx, dy, dz, branch.branchVerticalAngle.nextFloat(1f, rand), angle, childWidth, Math.Max(0f, branch.dieAt.nextFloat(1f, rand)), trunkLoss, false);
+            Grow(g, child, depth, dx, dy, dz, branch.branchVerticalAngle.nextFloat(1f, rand), angle, childWidth, Math.Max(0f, branch.dieAt.nextFloat(1f, rand)), trunkLoss, false, parent);
             first = false;
             last = hori + angle;
         }
@@ -266,7 +279,7 @@ public class SlimTreeGenerator : ITreeGenerator
         if (depths == null) return; // half over a cliff
         var limbs = new SlimLimbs(1f);
         limbs.AddTrunk(g.Trunk.Keys);
-        foreach (var limb in g.Limbs) AddLimb(g, limbs, limb);
+        var branchy = AddLimbs(g, limbs);
 
         short[] outline = OwnTreeGenerator.StartForestFloor(p.skipForestFloor ? null : forestFloor);
         double resin = blocks.otherLogBlockId > 0 ? p.otherBlockChance * blocks.otherLogChance : 0;
@@ -295,34 +308,129 @@ public class SlimTreeGenerator : ITreeGenerator
             if (depths.TryGetValue((g.Pos.X + cell.x, g.Pos.Z + cell.z), out int depth) && cell.y <= 0 && cell.y > -depth) continue; // the trunk's foot
             var at = g.At.Set(g.Pos.X + cell.x, g.Pos.Y + cell.y, g.Pos.Z + cell.z);
             if (at.Y <= 0 || at.Y >= g.Ba.MapSizeY) continue;
-            g.Ba.SetBlock(g.LeavesId, at);
+            g.Ba.SetBlock(branchy.Contains(cell) ? g.BranchyId : g.LeavesId, at);
             TreeGrowths.Vines(g.Ba, at, config.treeBlocks, p.vinesGrowthChance, g.Rand);
             if (outline != null) OwnTreeGenerator.MarkOutline(outline, cell.x, cell.z);
         }
         OwnTreeGenerator.FinishForestFloor(outline == null ? null : forestFloor, g.Ba, config, g.Pos, g.Rand, p.treesInChunkGenerated);
     }
 
+    private const double ShortestLimb = 3; // blocks; a shorter one is a twig
+    private const double WoodShare = 0.75; // of a limb's length; the rest is leaves
+
     /// <summary>
-    /// A limb's wood reaches as far as the game's logs and branchy leaves did, less the last bit, and at least halfway
-    /// out: many conifers have limbs that are nearly all leaves. A twig of a block or so is only leaves.
+    /// Builds a few heavy limbs like the oak's from branch blocks: main limbs spread up and around the trunk, with up to two
+    /// forks each. All other limbs, and the ends of these, are leaves, with branchy leaves where the game has logs or
+    /// branchy leaves. Adds those to the tree's leaves, and returns the branchy ones.
     /// </summary>
-    private static void AddLimb(Growing g, SlimLimbs limbs, Limb limb)
+    private HashSet<(int x, int y, int z)> AddLimbs(Growing g, SlimLimbs limbs)
     {
-        int steps = limb.Wood.Count, wood = limb.Wood.LastIndexOf(true) + 1, slim = wood;
-        if (wood < steps)
+        var length = new Dictionary<Limb, double>();
+        double top = 0;
+        foreach (var limb in g.Limbs)
         {
-            double length = 0;
-            for (int i = 1; i <= steps; i++) length += limb.Path[i].DistanceTo(limb.Path[i - 1]);
-            slim = length < 2.2 ? 0 : (int)Math.Ceiling(Math.Max(wood * 0.8, steps * 0.5));
+            double d = 0;
+            for (int i = 1; i < limb.Path.Count; i++) d += limb.Path[i].DistanceTo(limb.Path[i - 1]);
+            length[limb] = d;
+            foreach (var q in limb.Path) top = Math.Max(top, q.Y);
         }
-        for (int i = slim + 1; i <= wood; i++)
+        float scale = GameMath.Clamp((float)top / 20f, 0.5f, 1f); // limbs of a small tree are thinner, as the oak's
+
+        var wood = new Dictionary<Limb, int>(); // steps built from branch blocks
+        void Build(Limb limb, int thick, int thin)
         {
-            var q = limb.Path[i];
-            var cell = ((int)Math.Floor(q.X), (int)Math.Floor(q.Y), (int)Math.Floor(q.Z));
-            if (!g.Trunk.ContainsKey(cell)) g.Leaves.Add(cell);
+            int steps = limb.Wood.Count;
+            wood[limb] = limb.Stem ? steps : (int)Math.Ceiling(steps * WoodShare);
+            limbs.Add(limb.Path.GetRange(0, wood[limb] + 1), Math.Max(6, (int)(thick * scale)), limb.Stem ? thin : Math.Max(4, (int)Math.Round(thin * Math.Max(scale, 0.8f))));
         }
-        if (slim == 0) return;
-        if (limb.Stem) limbs.Add(limb.Path.GetRange(0, slim + 1), 12, 8);
-        else limbs.Add(limb.Path.GetRange(0, slim + 1));
+        foreach (var limb in g.Limbs)
+            if (limb.Depth == 0 && limb.Wood.Count > 0) Build(limb, 12, limb.Stem ? 8 : 6);
+        var main = MainLimbs(g, length);
+        foreach (var limb in main) Build(limb, length[limb] >= 6 ? 12 : 10, 6);
+        if (forks)
+            foreach (var limb in main)
+                foreach (var fork in Forks(limb, wood[limb], length)) Build(fork, 8, length[fork] >= 5 ? 6 : 4);
+
+        var branchy = new HashSet<(int x, int y, int z)>();
+        bool Joins((int x, int y, int z) c) => limbs.Has(c) || branchy.Contains(c);
+        foreach (var limb in g.Limbs) // a limb comes before its forks
+        {
+            wood.TryGetValue(limb, out int built);
+            for (int i = built + 1; i <= limb.Wood.Count; i++)
+            {
+                if (!limb.Wood[i - 1]) continue; // already among the leaves
+                var cell = CellOf(limb.Path[i]);
+                // Not where something else stood in the way while it grew.
+                if (g.Trunk.ContainsKey(cell) || !g.Placed.ContainsKey(cell) || Joins(cell)) continue;
+                g.Leaves.Add(cell);
+                // Branchy leaves are solid, so there are none in the room a player needs above a limb. And none that no others
+                // join to the tree: the axe never goes from plain leaves back to branchy ones, so they would stay in the air.
+                if (limbs.Has((cell.x, cell.y - 1, cell.z)) || limbs.Has((cell.x, cell.y - 2, cell.z))) continue;
+                if (Joins(CellOf(limb.Path[i - 1])) || Beside(cell, Joins)) branchy.Add(cell);
+            }
+        }
+        return branchy;
+    }
+
+    private static (int x, int y, int z) CellOf(Vec3d p) => ((int)Math.Floor(p.X), (int)Math.Floor(p.Y), (int)Math.Floor(p.Z));
+
+    private static bool Beside((int x, int y, int z) c, System.Func<(int x, int y, int z), bool> test)
+    {
+        for (int x = -1; x <= 1; x++)
+            for (int y = -1; y <= 1; y++)
+                for (int z = -1; z <= 1; z++)
+                    if (test((c.x + x, c.y + y, c.z + z))) return true;
+        return false;
+    }
+
+    /// <summary>The longest limbs of the trunk, spread over its height and all sides: about one per 2.5 blocks of crown, 5 to 14, or half of that without forks.</summary>
+    private List<Limb> MainLimbs(Growing g, Dictionary<Limb, double> length)
+    {
+        var all = g.Limbs.FindAll(l => l.Depth == 1 && length[l] >= ShortestLimb);
+        var main = new List<Limb>();
+        if (all.Count == 0) return main;
+        double low = double.MaxValue, high = double.MinValue;
+        foreach (var l in all) { low = Math.Min(low, l.Path[0].Y); high = Math.Max(high, l.Path[0].Y); }
+        int count = GameMath.Clamp((int)Math.Round((high - low) / 2.5) + 2, 5, 14);
+        if (!forks) count = (count + 1) / 2;
+        double band = Math.Max(1.5, (high - low + 1) / count);
+        var open = all.ConvertAll(l =>
+        {
+            Vec3d from = l.Path[0], middle = l.Path[l.Path.Count / 2];
+            return (limb: l, from, band: (int)((from.Y - low) / band), side: Math.Atan2(middle.Z - from.Z, middle.X - from.X));
+        });
+        var inBand = new Dictionary<int, int>();
+        while (main.Count < count && open.Count > 0)
+        {
+            var best = open[0];
+            double most = -1;
+            foreach (var o in open)
+            {
+                double score = length[o.limb] / (1 + 2 * inBand.GetValueOrDefault(o.band));
+                if (score > most) { most = score; best = o; }
+            }
+            main.Add(best.limb);
+            inBand[best.band] = inBand.GetValueOrDefault(best.band) + 1;
+            // No second one right beside it.
+            open.RemoveAll(o => o.limb == best.limb || Math.Abs(o.from.Y - best.from.Y) < 4 && o.from.HorizontalSquareDistanceTo(best.from.X, best.from.Z) < 16
+                && Math.Abs(Math.IEEERemainder(o.side - best.side, 2 * Math.PI)) < 0.8);
+        }
+        return main;
+    }
+
+    /// <summary>The two longest forks of a limb that leave it where it is wood, not side by side.</summary>
+    private static List<Limb> Forks(Limb limb, int wood, Dictionary<Limb, double> length)
+    {
+        var chosen = new List<Limb>();
+        for (int n = 0; n < 2; n++)
+        {
+            Limb best = null;
+            foreach (var f in limb.Children)
+                if (f.From >= 1 && f.From <= wood && length[f] >= ShortestLimb && (best == null || length[f] > length[best])
+                    && !chosen.Exists(c => Math.Abs(c.From - f.From) < 2)) best = f;
+            if (best == null) break;
+            chosen.Add(best);
+        }
+        return chosen;
     }
 }

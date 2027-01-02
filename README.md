@@ -236,9 +236,9 @@ With `SlimBranches` on (the default):
 - the trunk keeps its full width (2x2 from 20 m) for about two thirds of the height;
 - three to five main limbs leave it one above the other and fork into smaller ones, plus one or two low limbs that
   reach out almost level;
-- every limb is slim wood, like a fruit tree's branches: 12/16 of a block at the trunk, down to 4/16 at the twigs,
+- every limb is slim wood, like a fruit tree's branches: 12/16 of a block at the trunk, down to 4/16 at the tips,
   set at an angle where the limb is. You can stand on them, walk along them and jump between them;
-- there are no solid leaf blocks in the crown, so you can move through it. A typical oak has about 50 branch blocks
+- the smallest twigs are leaves, some of them solid leaf blocks. A typical oak has about 50 branch blocks
   thick enough (6/16) and clear enough to land on;
 - thick branches drop firewood; thin ones drop sticks and sometimes an acorn.
 
@@ -262,15 +262,19 @@ Typical oak, either way: 22 m tall with a 21-22 m crown (real: 20-30 m, open-gro
 
 ## Slim branches
 
-With `SlimBranches` on (the default), the limbs of every tree are slim wood, like a fruit tree's branches: up to 12/16 of a block
-at the trunk, down to 4/16 at the twigs, and set at an angle where the limb is. You can stand on them, walk along them and jump
-between them. The game's solid branchy leaves are gone from these crowns, so you can move through the leaves (a weeping willow keeps a
-solid layer on top). Heights, crowns and the places of the limbs stay the same. Thick branches drop firewood; thin ones drop
+With `SlimBranches` on (the default), every tree has a few heavy limbs of slim wood, like the English oak's: up to 12/16 of a block
+at the trunk, down to 4/16 at the tips, and set at an angle where the limb is. You can stand on them, walk along them and jump
+between them. All smaller branches are leaves, with the game's solid branchy leaves among them, but never in the two blocks above a limb of
+the game's own trees. Heights and crowns stay the same. Thick branches drop firewood; thin ones drop
 sticks and sometimes a seed, as often as the game's branchy leaves do for that species.
 
+- The main limbs are the tree's longest, spread over the height and all sides of the trunk: 5 to 14 of them, more in a taller crown, with up to
+  two forks each. The bristlecone pine and three of the kapoks (`kapok`, `largekapok`, `oldkapok`) have half as many, without forks.
+- The sugi, hinoki and momi fir have one such limb per ring of branches, and the giant sequoia has one for every second limb. Weeping willows and
+  mangroves show all their limbs.
 - Trunks stay full logs. Where a tree splits into several spreading trunks (acacias, viney kapoks), those become heavy branches.
-- How many places there are to land differs a lot: a handful in a birch or pine, 10 to 35 in maples, larches, firs, ebony and
-  walnut, 50 in an English oak, more than 100 in the biggest kapoks and the giant sequoia (typical trees, in branches 6/16 or thicker).
+- How many places there are to land differs a lot: a handful in a pine or a hinoki, 10 to 35 in most maples, birches, larches, firs, ebony and
+  walnut, about 50 in both oaks, 60 to 95 in a redwood, a giant sequoia and the largest kind of kapok (typical trees, in branches 6/16 or thicker).
 - Shrubs and the cypress, which has no limbs, are as in the game. The mangroves' prop roots stay logs.
 - Trees from other mods get slim branches too if their wood is in the game's list of woods.
 

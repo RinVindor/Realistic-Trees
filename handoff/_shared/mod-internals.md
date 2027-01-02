@@ -124,7 +124,7 @@ is the why behind the code.
   - Chopping: same felling group as the oak, and `treeFellingGroupSpreadIndex` falls with size, so the axe goes from thick to
     thin only and a crown that touches the next oak doesn't take that oak's trunk.
   - Material: 8/16 and thicker is Wood; 6 and 4 are Leaves, so the axe wears less and the game's own trunks can grow through.
-    `leavesbranchy` has a full solid cube, plain leaves none; the slim oak uses only plain ones.
+    `leavesbranchy` has a full solid cube, plain leaves none; so generators keep them out of the room above a limb where they can.
   - The blocks exist for every wood in the game's list (`loadFromProperties`), mangroves and other mods' woods included. Names:
     `WOODS` in `tools/gen_branches.py`. No branch may have a spread index above 3, the lowest of the grown logs, or the axe stops at the trunk.
   - Seeds: `SEEDS` in `tools/gen_branches.py` copies the game's chances for branchy leaves, which these blocks replace. Compare it with
@@ -132,8 +132,13 @@ is the why behind the code.
   - The mod's own generators call `SlimLimbs` themselves. Every other tree is wrapped in `SlimTreeGenerator`, a copy of
     `TreeGen.growBranch` (same steps, same random numbers) that keeps each limb's path. Compare it with the game's code on a new game
     version. `AddSlimBranches` runs last, because the added species need the game's own `TreeGen` (`SlimTreeGenerator.Unwrap`).
-  - A limb is wood for 80% of the game's logs and branchy leaves, and at least half its length; the rest is plain leaves. The top of a
-    trunk below log width is a limb too, and so is one of several trunks once it is 2 blocks from its foot.
+  - Which limbs are wood (since 0.19.0; the user found every limb too many, and chose per species from a 3D comparison): `MainLimbs` takes the
+    longest limbs that leave a trunk, spread over its height and sides, and `Forks` up to two forks of each. Trees in `MainLimbsOnly` get
+    half as many, without forks. Wood is 75% of a limb's length. The rest of the crown is the game's own leaves and branchy leaves, logs of limbs
+    becoming branchy. The top of a trunk below log width is always wood, and so is one of several trunks once it is 2 blocks from its foot.
+  - Branchy leaves need the tree's own leaf number and a chain of branchy leaves to a limb or the trunk, or the axe leaves them in the air (`AddLimbs`).
+  - In the mod's own generators: the oak's twigs are branchy leaves, conifers have one wooden branch per ring (old sequoias every second limb), and
+    the weeping willow and mangroves keep all limbs (the user's choice).
   - Trunks that stand apart (black willow) are joined by logs up to the third block (`JoinTrunks`). In the game's tree their limbs join them, but the
     axe never goes from a branch to a log, so chopping one trunk took the other's crown and left its bare pole.
   - Shinobi Arts (the user's other mod) lands players on these: it relies on the `treebranch-` code, the two felling attributes

@@ -16,6 +16,7 @@ Newest first. The version on `main` is the one in `modinfo.json`.
 
 | Version | Date | Contents |
 | --- | --- | --- |
+| 0.19.0 | 2027-01-02 | Fewer slim branches: each tree has a few heavy limbs like the oak's with up to two forks each, and everything smaller is leaves (`SlimTreeGenerator.AddLimbs`). The user found 0.10.0's branches too many, and picked a style per species from a 3D comparison |
 | 0.17.0 | 2027-01-02 | Leaves mangroves to the user's Realistic World mod on the land it marks (`MangroveCoast.PlantedByOtherKey`), and plants them itself everywhere else. The added trees' height limits follow the sea where Realistic World puts it lower (`NewTrees.HeightShare`). Built on 0.15.1; 0.16.0 is the `/rt goto` work |
 | 0.15.1 | 2027-01-02 | Clicking an item in the creative inventory gives that item again: the added woods are in the client's list of woods too, not only the server's (`src/AddedWood.cs`). Built on 0.15.0 |
 | 0.15.0 | 2027-01-02 | 0.13.0 and 0.14.0 together, in one zip. No other change |
@@ -60,6 +61,9 @@ zip without the conifer woods: don't use it.
 - **Slim branches** exist so that players of the user's Shinobi Arts mod can leap from branch to branch. With 0.9.0, 87 leaps landed. The user finds
   that acceptable and hasn't asked for other spacing or limb lengths. What that mod relies on is in
   [`_shared/mod-internals.md`](_shared/mod-internals.md), "Slim branches".
+- **How many branches:** with every limb as bare wood (0.10.0) there were "too many". Large species should have limbs like the oak's, small sprouting
+  branches should be leaves (0.19.0). Their picks: oak-style for most, main limbs only for the bristlecone pine, kapok, large kapok and old kapok,
+  leafy twigs on the English oak, no change for the weeping willow and the mangroves.
 - **Game updates:** when the user pastes Vintage Story release notes without a question, they want the mod checked against that version and
   whatever breaks fixed.
 - **Mod portal:** no release yet; that's the user's call.
@@ -93,9 +97,9 @@ zip without the conifer woods: don't use it.
 - 0.13.0 trunks on slopes, with and without the Rooted Forests mod (the user plays with it), in newly generated hilly land.
 - 0.12.0 vines and moss on oaks, in newly generated land with a wet climate.
 - 0.11.3 black willow, in newly generated land. It aims at 20 m tall and 13 m wide (Wikipedia: 10-30 m; NC State: 70-80 ft, 30-60 ft wide). Its
-  limbs are short and thin, so it has few places to land on.
+  limbs are short, so it has few places to land on.
 - 0.11.0 wood of the sugi, hinoki, momi fir and giant sequoia (textures and shapes), and those four trees themselves (0.5.0).
-- 0.10.0 slim branches on species other than the oak. Firs have dense whorls, so walking along their limbs is often blocked.
+- 0.19.0 limbs on every species, in newly generated land.
 - 0.7.0 mangroves and 0.8.0 mangrove wood.
 - 0.4.2 spacing, in a new world.
 - 0.4.3 chopping.
@@ -104,8 +108,8 @@ zip without the conifer woods: don't use it.
 
 - Trees grown by a version before 0.4.3 keep their old leaves. About 1 oak in 5 (measured in 0.4.3, before slim branches) is over the axe's limit of
   2500 blocks, so part of its crown is left to decay.
-- The game's trees that grow with slim branches (`SlimTreeGenerator`: kapoks, black willow and so on) keep vines on their trunks only: their
-  crowns lost the solid branchy leaves that vines hold on to. `TreeGrowths.VinesUnderLeaves` does it for the oak.
+- The game's trees that grow with slim branches (`SlimTreeGenerator`: kapoks, black willow and so on) have fewer vines than in the game: vines
+  hold on to trunks and branchy leaves, not to slim branches or plain leaves. `TreeGrowths.VinesUnderLeaves` does it for the oak.
 - `oldenglishoak` still uses the game's generator.
 - Medians are on target, but the largest trees go past real records (redwood: about 1 in 15 over 116 m).
 - Planted saplings are sized 0.6 to 1.1 by the game, so they grow a bit shorter than wild trees of the rarer species.
