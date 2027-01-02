@@ -32,7 +32,7 @@ public static class Spacing
     private const int MaxChunks = 16384;
 
     private static readonly object locker = new();
-    private static readonly Dictionary<long, List<(int x, int z, float r)>> trees = new();
+    private static readonly Dictionary<long, List<(int x, int z, float r, string code)>> trees = new();
     private static readonly Queue<long> order = new();
 
     private static ICoreServerAPI sapi;
@@ -113,7 +113,7 @@ public static class Spacing
     /// True, and the spot is taken, if a tree with crown radius r and tolerance u (0 to 1, lower lets it
     /// stand closer) has room at (x, z).
     /// </summary>
-    public static bool TryReserve(int x, int z, float r, float u)
+    public static bool TryReserve(string code, int x, int z, float r, float u)
     {
         if (spacing <= 0) return true;
         lock (locker)
@@ -137,13 +137,22 @@ public static class Spacing
             long key = Key(Floor(x), Floor(z));
             if (!trees.TryGetValue(key, out var own))
             {
-                trees[key] = own = new List<(int, int, float)>();
+                trees[key] = own = new List<(int, int, float, string)>();
                 order.Enqueue(key);
                 if (order.Count > MaxChunks) trees.Remove(order.Dequeue());
             }
-            own.Add((x, z, r));
+            own.Add((x, z, r, code));
             return true;
         }
+    }
+
+    /// <summary>
+    /// The trees world generation tried to grow in a chunk, or null if that isn't known: the chunk is from an earlier session or
+    /// spacing is off. A tree can still be missing, where the ground turned out too steep.
+    /// </summary>
+    public static List<(int x, int z, string code)> TreesIn(int cx, int cz)
+    {
+        lock (locker) return trees.TryGetValue(Key(cx, cz), out var list) ? list.ConvertAll(t => (t.x, t.z, t.code)) : null;
     }
 
     private static int Floor(int v) => v >= 0 ? v / ChunkSize : (v + 1) / ChunkSize - 1;
@@ -163,7 +172,7 @@ public static class Spacing
 
         public void GrowTree(IBlockAccessor blockAccessor, BlockPos pos, TreeGenParams treeGenParams, IRandom random)
         {
-            if (!TryReserve(pos.X, pos.Z, Radius(code, treeGenParams.size), (float)random.NextDouble())) return;
+            if (!TryReserve(code, pos.X, pos.Z, Radius(code, treeGenParams.size), (float)random.NextDouble())) return;
             inner.GrowTree(blockAccessor, pos, treeGenParams, random);
         }
     }
