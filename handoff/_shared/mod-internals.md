@@ -173,6 +173,12 @@ is the why behind the code.
 - `MangroveCoast` leaves a chunk at once if the region's `OceanMap` is 0 around it. It skips sandy beaches
   (`BeachMap` over 0.5, as in `GenBlockLayers.GenBeach`) and asks `GenVegetationAndPatches.patchMod` (private, by reflection)
   so nothing grows into story locations. 1.23 has a separate `SeedWorldgen`, read by reflection because 1.22 lacks it.
+- **Realistic World** (the user's other mod, id `realisticrivers`) picks the mangroves' spots on its own land and grows this mod's trees there
+  through `World.TreeGenerators`. It marks each such chunk column in the Terrain pass with map chunk moddata `realisticrivers:mangroves` = { 1 }, and
+  only if it does grow them (agreed 2027-01-02, from its 0.9.84). `MangroveCoast` and the tree pass's red mangroves skip marked columns
+  (`IsPlantedByOther`). No mark, no skip: so the two mods can't both leave a coast bare. Don't rename the key or the generator codes on one side only.
+- Realistic World (0.9.81 on) also puts the sea at block 110 in worlds of any height and moves the height limits in `treengenproperties.json`. The
+  species in `NewTrees` aren't in that file, so `NewTrees.HeightShare` moves theirs, from `TerraGenConfig.seaLevel`.
 - `OwnTreeGenerator.ShapeAt` lets a tree adapt to its place (water depth); `AfterPlacing` runs once its blocks are in.
 - EngineCheck's `MangroveCheck` grows them in a small sea; `ENGINECHECK_DUMP=<folder>` writes the blocks as CSV for drawing.
 
@@ -223,8 +229,11 @@ runs the real game code and is the source of truth when the two disagree.
 
 ## Added woods (`src/AddedWood.cs`, `assets/`, `tools/gen_wood.py`)
 
-- A server `ModSystem` at order 0.1: after JSON patches (0.05), before the game reads blocks and items (0.2). It edits the loaded
+- A `ModSystem` at order 0.1: after JSON patches (0.05), before the game reads blocks and items (0.2). It edits the loaded
   assets in memory. `worldproperties/block/wood.json` gets the added woods; most wood blocks follow from that list.
+- Only that list is edited on the client as well; everything else is server-only. Blocks and items that keep their wood in an attribute read it on each
+  side when they fill the creative inventory (bookshelves, scroll racks, antler mounts and figureheads; in 1.23 also the mechanical parts), and a click there sends
+  only a slot number. Up to 0.15.0 the client's list lacked the added woods, so every later slot gave another item.
 - Files that name woods one by one (40 in 1.22.7, 75 in 1.23.0-rc.1) get an entry per wood wherever they name its **kin** (`AddedWood.Woods`: ebony for the mangroves, redwood for the conifers), by rule:
   object keys, texts in lists, creative stacks, and `|redwood|` in `@` regular expressions. That avoids a set of JSON patches per game version.
   Only the game's own domain is edited. Skipped: clutter, clothes, loot, redwood's quarter trunks (`logsection`) and

@@ -315,6 +315,8 @@ Two mangroves, grown by `src/MangroveGenerator.cs` and planted along the sea by 
 - In water the tree stands higher by the water's depth, and its roots reach down to the bottom.
 - The default world is 97.5% land, so sea coasts are rare. Lower "Landcover" when you create a world to see more
   of them. Without sea, red mangroves still grow in tropical lakes near sea level.
+- With the **Realistic World** mod (a version that supports it), that mod picks where mangroves stand on its own land and
+  grows these trees there. Everywhere else, and with older versions of it, this mod plants them itself.
 - The black mangrove's breathing roots (thin upright pegs in the mud) are left out: the game has no block that fits.
 - **Wood:** each has its own logs, planks, slabs, stairs, doors, roofs, fences, crates, cabinets, boats, mechanical parts and so
   on: everything the game makes from ebony except its clothes and ready-made scenery (`src/AddedWood.cs`). It is as hard,
