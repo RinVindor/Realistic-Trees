@@ -31,7 +31,7 @@ public static class VineCheck
             all[id] = copy;
         }
         int next = FirstVine;
-        foreach (string part in new[] { "section", "end" })
+        foreach (string part in new[] { "section", "end", "tropical-section", "tropical-end" })
             foreach (var face in BlockFacing.HORIZONTALS)
             {
                 var vine = new BlockVines { BlockId = next, Code = new AssetLocation($"wildvine-{part}-{face.Code}"), VineFacing = face, BlockMaterial = EnumBlockMaterial.Plant, Replaceable = 6000 };
@@ -96,6 +96,49 @@ public static class VineCheck
                 if (chance == 0 && blocks[^1] > 0) failures.Add($"{name}: vines in a climate without them");
                 if (chance >= 0.12f && blocks[30] == 0) failures.Add($"{name}: no vines at chance {chance}");
             }
+        Console.WriteLine();
+    }
+
+    /// <summary>A tree of the game's: as the game grows it, the same stretched to real size, and with the mod's slim branches.</summary>
+    public sealed record Species(string Name, ITreeGenerator Game, ITreeGenerator Scaled, ITreeGenerator Slim, Dictionary<int, Block> Types, System.Func<Random, float> Size);
+
+    /// <summary>Strands and vine blocks per tree (medians, 60 trees), and vine blocks the game would take away.</summary>
+    private static (int strands, int blocks, int gone) Count(ITreeGenerator gen, Dictionary<int, Block> types, System.Func<Random, float> size, float chance)
+    {
+        var rnd = new Random(1);
+        var strands = new List<int>(); var blocks = new List<int>(); int gone = 0;
+        for (int i = 0; i < 60; i++)
+        {
+            var ba = DispatchProxy.Create<IBlockAccessor, BlockWorld>();
+            var w = (BlockWorld)(object)ba;
+            w.Types = types;
+            gen.GrowTree(ba, new BlockPos(5000, 100, 5000, 0), new TreeGenParams { size = size(rnd), skipForestFloor = true, vinesGrowthChance = chance }, new NormalRandom(i + 1));
+            var vine = w.Placed.Where(kv => kv.Value >= FirstVine).Select(kv => kv.Key).ToHashSet();
+            blocks.Add(vine.Count);
+            strands.Add(vine.Count(k => !vine.Contains((k.x, k.y + 1, k.z))));
+            var world = DispatchProxy.Create<IWorldAccessor, ChopWorld>();
+            ((ChopWorld)(object)world).Blocks = ba;
+            gone += vine.Count(k => ((BlockVines)types[w.Placed[k]]).ShouldReceiveServerGameTicks(world, new BlockPos(k.x, k.y, k.z, 0), new Zero(), out _));
+        }
+        strands.Sort(); blocks.Sort();
+        return (strands[30], blocks[30], gone);
+    }
+
+    /// <summary>The game's other trees with vines must carry about as many as the game would put on a tree of that size.</summary>
+    public static void RunAll(IEnumerable<Species> all, List<string> failures)
+    {
+        Console.WriteLine("Vines on the game's other trees, 60 each: strands / vine blocks per tree (median) in a fairly wet climate (chance 0.12) and a wet, warm one (0.4).");
+        Console.WriteLine();
+        Console.WriteLine("| Tree | Game, 0.12 | Game at real size, 0.12 | Mod, 0.12 | Game, 0.4 | Game at real size, 0.4 | Mod, 0.4 | Taken away (game, mod) |");
+        Console.WriteLine("| --- | --- | --- | --- | --- | --- | --- | --- |");
+        foreach (var (row, problem) in all.AsParallel().AsOrdered().Select(s =>
+        {
+            var r = new[] { 0.12f, 0.4f }.SelectMany(c => new[] { s.Game, s.Scaled, s.Slim }.Select(g => Count(g, s.Types, s.Size, c))).ToArray();
+            string bad = null;
+            if (Math.Abs(r[5].strands - r[4].strands) > 5 && (r[5].strands < r[4].strands * 0.6 || r[5].strands > r[4].strands * 1.5)) bad = $"{s.Name}: {r[5].strands} strands of vines, the game would grow {r[4].strands}";
+            if (r[5].gone > r[4].gone) bad = $"{s.Name}: the game would take away {r[5].gone} vine blocks ({r[4].gone} on its own tree)";
+            return ($"| {s.Name} | {string.Join(" | ", r.Select(x => $"{x.strands} / {x.blocks}"))} | {r[4].gone}, {r[5].gone} |", bad);
+        })) { Console.WriteLine(row); if (problem != null) failures.Add(problem); }
         Console.WriteLine();
     }
 

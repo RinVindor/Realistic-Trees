@@ -312,7 +312,40 @@ public class SlimTreeGenerator : ITreeGenerator
             TreeGrowths.Vines(g.Ba, at, config.treeBlocks, p.vinesGrowthChance, g.Rand);
             if (outline != null) OwnTreeGenerator.MarkOutline(outline, cell.x, cell.z);
         }
+        HangVines(g, branchy, p.vinesGrowthChance);
         OwnTreeGenerator.FinishForestFloor(outline == null ? null : forestFloor, g.Ba, config, g.Pos, g.Rand, p.treesInChunkGenerated);
+    }
+
+    /// <summary>
+    /// Vines for the limbs: they grow on the game's logs and branchy leaves, but can't hold on to the slim branches and
+    /// plain leaves that stand in for those. So plain leaves get the strands that those blocks would have had.
+    /// </summary>
+    private void HangVines(Growing g, HashSet<(int x, int y, int z)> branchy, float chance)
+    {
+        if (!(chance > 0f) || config.treeBlocks.vinesBlock == null) return;
+        var replaced = new HashSet<(int x, int y, int z)>();
+        foreach (var limb in g.Limbs)
+            for (int i = 1; i <= limb.Wood.Count; i++)
+            {
+                var cell = CellOf(limb.Path[i]);
+                if (limb.Wood[i - 1] && !g.Trunk.ContainsKey(cell) && !branchy.Contains(cell)) replaced.Add(cell);
+            }
+        var leaves = new List<BlockPos>();
+        var seen = new HashSet<(int x, int y, int z)>();
+        foreach (var cell in g.Leaves)
+        {
+            if (branchy.Contains(cell) || !seen.Add(cell)) continue;
+            var at = new BlockPos(g.Pos.X + cell.x, g.Pos.Y + cell.y, g.Pos.Z + cell.z, g.Pos.dimension);
+            if (g.Ba.GetBlockId(at) == g.LeavesId && g.Ba.GetBlockId(at.DownCopy()) == 0) leaves.Add(at);
+        }
+        if (leaves.Count == 0) return;
+        // The game tries one side of a block, and grows nothing if that side is taken.
+        int open = 0;
+        foreach (var (x, y, z) in replaced)
+            foreach (var face in BlockFacing.HORIZONTALS)
+                if (g.Ba.GetBlockId(g.At.Set(g.Pos.X + x + face.Normali.X, g.Pos.Y + y, g.Pos.Z + z + face.Normali.Z)) == 0) open++;
+        float share = open / 4f / leaves.Count;
+        foreach (var at in leaves) TreeGrowths.VinesUnderLeaves(g.Ba, at, config.treeBlocks, chance, share, g.Rand);
     }
 
     private const double ShortestLimb = 3; // blocks; a shorter one is a twig

@@ -16,6 +16,7 @@ Newest first. The version on `main` is the one in `modinfo.json`.
 
 | Version | Date | Contents |
 | --- | --- | --- |
+| 0.20.0 | 2027-01-02 | The game's trees with slim branches carry about as many vines as the game would put on a tree that size (`SlimTreeGenerator.HangVines`). The user asked for kapoks and black willows; those were already back to it since 0.19.0's branchy leaves, but the viney kapok had under a third and many others half to three quarters. Table in EngineCheck (`VineCheck.RunAll`) |
 | 0.19.1 | 2027-01-02 | The old English oak's trunks no longer arch over and hang down bare (seen by the user in 0.19.0, there since 0.10.0): they end where they start to come down, in leaves (`SlimTreeGenerator.EndBeforeItHangs`). Other limbs are leaves from 3 blocks below their highest point |
 | 0.19.0 | 2027-01-02 | Fewer slim branches: each tree has a few heavy limbs like the oak's with up to two forks each, and everything smaller is leaves (`SlimTreeGenerator.AddLimbs`). The user found 0.10.0's branches too many, and picked a style per species from a 3D comparison. Built on 0.18.0 |
 | 0.18.0 | 2027-01-02 | `/rt goto <tree> [km]` teleports to the nearest wild tree of a kind, mangroves included (`src/GotoCommand.cs`), and says why when there is none. The user asked for it to check that mangroves grow. Built on 0.17.0. Not tried by a player yet |
@@ -100,7 +101,7 @@ zip without the conifer woods: don't use it.
 - 0.15.1 creative inventory: each click should give the item that was clicked.
 - 0.14.0 trees from other mods. None of the 11 likeliest mods in the user's Mods folder adds tree generators (2027-01-02), so they need one that does.
 - 0.13.0 trunks on slopes, with and without the Rooted Forests mod (the user plays with it), in newly generated hilly land.
-- 0.12.0 vines and moss on oaks, in newly generated land with a wet climate.
+- 0.12.0 vines and moss on oaks, and 0.20.0 vines on the other trees, in newly generated land with a wet climate.
 - 0.11.3 black willow, in newly generated land. It aims at 20 m tall and 13 m wide (Wikipedia: 10-30 m; NC State: 70-80 ft, 30-60 ft wide). Its
   limbs are short, so it has few places to land on.
 - 0.11.0 wood of the sugi, hinoki, momi fir and giant sequoia (textures and shapes), and those four trees themselves (0.5.0).
@@ -113,8 +114,7 @@ zip without the conifer woods: don't use it.
 
 - Trees grown by a version before 0.4.3 keep their old leaves. About 1 oak in 5 (measured in 0.4.3, before slim branches) is over the axe's limit of
   2500 blocks, so part of its crown is left to decay.
-- The game's trees that grow with slim branches (`SlimTreeGenerator`: kapoks, black willow and so on) have fewer vines than in the game: vines
-  hold on to trunks and branchy leaves, not to slim branches or plain leaves. `TreeGrowths.VinesUnderLeaves` does it for the oak.
+- Dead acacias have fewer vines than in the game (3 strands, not 8): they have next to no leaves for vines to hang from, and vines can't hold on to slim branches.
 - `oldenglishoak` still uses the game's generator.
 - Medians are on target, but the largest trees go past real records (redwood: about 1 in 15 over 116 m).
 - Planted saplings are sized 0.6 to 1.1 by the game, so they grow a bit shorter than wild trees of the rarer species.
