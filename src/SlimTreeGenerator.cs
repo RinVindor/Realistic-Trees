@@ -316,6 +316,7 @@ public class SlimTreeGenerator : ITreeGenerator
     }
 
     private const double ShortestLimb = 3; // blocks; a shorter one is a twig
+    private const double MaxDroop = 3; // blocks the wood of a limb may come down from its highest point
     private const double WoodShare = 0.75; // of a limb's length; the rest is leaves
 
     /// <summary>
@@ -325,6 +326,7 @@ public class SlimTreeGenerator : ITreeGenerator
     /// </summary>
     private HashSet<(int x, int y, int z)> AddLimbs(Growing g, SlimLimbs limbs)
     {
+        foreach (var limb in g.Limbs) if (limb.Depth == 0) EndBeforeItHangs(g, limb);
         var length = new Dictionary<Limb, double>();
         double top = 0;
         foreach (var limb in g.Limbs)
@@ -341,6 +343,12 @@ public class SlimTreeGenerator : ITreeGenerator
         {
             int steps = limb.Wood.Count;
             wood[limb] = limb.Stem ? steps : (int)Math.Ceiling(steps * WoodShare);
+            double high = limb.Path[0].Y;
+            for (int i = 1; i <= wood[limb]; i++) // one that droops is leaves from where it hangs down
+            {
+                high = Math.Max(high, limb.Path[i].Y);
+                if (!limb.Stem && limb.Path[i].Y < high - MaxDroop) wood[limb] = Math.Max(1, i - 1);
+            }
             limbs.Add(limb.Path.GetRange(0, wood[limb] + 1), Math.Max(6, (int)(thick * scale)), limb.Stem ? thin : Math.Max(4, (int)Math.Round(thin * Math.Max(scale, 0.8f))));
         }
         foreach (var limb in g.Limbs)
@@ -370,6 +378,49 @@ public class SlimTreeGenerator : ITreeGenerator
             }
         }
         return branchy;
+    }
+
+    /// <summary>
+    /// Some of the game's trunks (old English oak) bend over in a full arch. At real size their ends come down ten blocks
+    /// or more, bare, and look like trunks hanging in the air. So such a trunk ends where it starts to come down, or at
+    /// its last limb, in a clump of leaves.
+    /// </summary>
+    private void EndBeforeItHangs(Growing g, Limb limb)
+    {
+        int highest = 0, last = 0;
+        for (int i = 1; i < limb.Path.Count; i++) if (limb.Path[i].Y > limb.Path[highest].Y) highest = i;
+        foreach (var child in limb.Children) last = Math.Max(last, child.From);
+        int end = highest;
+        while (end < limb.Path.Count && limb.Path[end].Y > limb.Path[highest].Y - 1) end++;
+        end = Math.Max(end, last);
+        if (end >= limb.Path.Count - 1) return;
+
+        var gone = new HashSet<(int x, int y, int z)>();
+        for (int i = end + 1; i < limb.Path.Count; i++) gone.Add(CellOf(limb.Path[i]));
+        g.Leaves.RemoveAll(gone.Contains);
+        foreach (var cell in gone) if (!g.Trunk.ContainsKey(cell)) g.Placed.Remove(cell);
+        limb.Path.RemoveRange(end + 1, limb.Path.Count - end - 1);
+        limb.Wood.RemoveRange(end, limb.Wood.Count - end);
+        Clump(g, limb.Path[end], 2.6);
+        if (end - last >= 4) Clump(g, limb.Path[(end + last) / 2], 2.1);
+    }
+
+    /// <summary>A flattened ball of leaves, a little ragged, where there is room.</summary>
+    private void Clump(Growing g, Vec3d middle, double radius)
+    {
+        var (mx, my, mz) = CellOf(middle);
+        int r = (int)radius;
+        for (int x = -r; x <= r; x++)
+            for (int y = -r; y <= r; y++)
+                for (int z = -r; z <= r; z++)
+                {
+                    double far = (x * x + z * z + y * y * 2) / (radius * radius);
+                    if (far > 1 || g.Rand.NextDouble() < far * 0.4) continue;
+                    var cell = (mx + x, my + y, mz + z);
+                    if (g.Placed.ContainsKey(cell) || Resume(g, cell, g.LeavesId, false) != PlaceResumeState.CanPlace) continue;
+                    g.Placed[cell] = g.LeavesId;
+                    g.Leaves.Add(cell);
+                }
     }
 
     private static (int x, int y, int z) CellOf(Vec3d p) => ((int)Math.Floor(p.X), (int)Math.Floor(p.Y), (int)Math.Floor(p.Z));

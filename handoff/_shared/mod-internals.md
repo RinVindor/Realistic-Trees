@@ -132,6 +132,8 @@ is the why behind the code.
   - The mod's own generators call `SlimLimbs` themselves. Every other tree is wrapped in `SlimTreeGenerator`, a copy of
     `TreeGen.growBranch` (same steps, same random numbers) that keeps each limb's path. Compare it with the game's code on a new game
     version. `AddSlimBranches` runs last, because the added species need the game's own `TreeGen` (`SlimTreeGenerator.Unwrap`).
+  - The game's trunks can bend over in a full arch (old English oak: `angleVertEvolve` quadratic 2, 4 radians at the end). At real size the ends
+    came down 10 blocks, bare. `EndBeforeItHangs` cuts them (0.19.1). Only with slim branches: with `SlimBranches` off the game's own logs still hang.
   - Which limbs are wood (since 0.19.0; the user found every limb too many, and chose per species from a 3D comparison): `MainLimbs` takes the
     longest limbs that leave a trunk, spread over its height and sides, and `Forks` up to two forks of each. Trees in `MainLimbsOnly` get
     half as many, without forks. Wood is 75% of a limb's length. The rest of the crown is the game's own leaves and branchy leaves, logs of limbs

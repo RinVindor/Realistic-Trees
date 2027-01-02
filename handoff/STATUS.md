@@ -16,6 +16,7 @@ Newest first. The version on `main` is the one in `modinfo.json`.
 
 | Version | Date | Contents |
 | --- | --- | --- |
+| 0.19.1 | 2027-01-02 | The old English oak's trunks no longer arch over and hang down bare (seen by the user in 0.19.0, there since 0.10.0): they end where they start to come down, in leaves (`SlimTreeGenerator.EndBeforeItHangs`). Other limbs are leaves from 3 blocks below their highest point |
 | 0.19.0 | 2027-01-02 | Fewer slim branches: each tree has a few heavy limbs like the oak's with up to two forks each, and everything smaller is leaves (`SlimTreeGenerator.AddLimbs`). The user found 0.10.0's branches too many, and picked a style per species from a 3D comparison. Built on 0.18.0 |
 | 0.18.0 | 2027-01-02 | `/rt goto <tree> [km]` teleports to the nearest wild tree of a kind, mangroves included (`src/GotoCommand.cs`), and says why when there is none. The user asked for it to check that mangroves grow. Built on 0.17.0. Not tried by a player yet |
 | 0.17.0 | 2027-01-02 | Leaves mangroves to the user's Realistic World mod on the land it marks (`MangroveCoast.PlantedByOtherKey`), and plants them itself everywhere else. The added trees' height limits follow the sea where Realistic World puts it lower (`NewTrees.HeightShare`). Built on 0.15.1; 0.16.0 is the `/rt goto` work |
@@ -71,6 +72,7 @@ zip without the conifer woods: don't use it.
 
 ## Verified
 
+- 0.19.1 on 1.22.7 and 1.23.0-rc.1 (2027-01-02): EngineCheck (100 trees) passes, with a new check for limbs that hang down. Not run on a server.
 - 0.19.0 on 1.22.7 and 1.23.0-rc.1 (2027-01-02): EngineCheck (300 trees) passes. Chopping leaves no more behind than in 0.17.0. A server of each
   generated 126 chunk columns and grew every species, with no errors in the log and every slim branch joined to a trunk or another branch.
 - 0.17.0 (2027-01-02): servers of 1.22.7 and 1.23.0-rc.1 with a stand-in that marks every other 2x2 chunk columns: no mangrove of ours on
