@@ -32,7 +32,7 @@
     <None Include="modicon.png" CopyToOutputDirectory="PreserveNewest" Condition="Exists('modicon.png')" />
   </ItemGroup>
 
-  <!-- dotnet build -c Release also writes bin/RealisticTreeHeights_<version>.zip, ready for the Mods folder. -->
+  <!-- dotnet build -c Release also writes bin/RealisticTrees_<version>.zip, ready for the Mods folder. -->
   <Target Name="PackageMod" AfterTargets="Build" Condition="'$(Configuration)' == 'Release'">
     <PropertyGroup>
       <ModVersion>$([System.Text.RegularExpressions.Regex]::Match($([System.IO.File]::ReadAllText('modinfo.json')), '"version"\s*:\s*"([^"]+)"').Groups[1].Value)</ModVersion>
@@ -43,7 +43,7 @@
     <Copy SourceFiles="modicon.png" DestinationFolder="$(ZipDir)" Condition="Exists('modicon.png')" />
     <ItemGroup><ModAsset Include="assets/**" /></ItemGroup>
     <Copy SourceFiles="@(ModAsset)" DestinationFiles="@(ModAsset->'$(ZipDir)/%(Identity)')" />
-    <ZipDirectory SourceDirectory="$(ZipDir)" DestinationFile="$(MSBuildProjectDirectory)/bin/RealisticTreeHeights_$(ModVersion).zip" Overwrite="true" />
+    <ZipDirectory SourceDirectory="$(ZipDir)" DestinationFile="$(MSBuildProjectDirectory)/bin/RealisticTrees_$(ModVersion).zip" Overwrite="true" />
   </Target>
 
   <ItemGroup>

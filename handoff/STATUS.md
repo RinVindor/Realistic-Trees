@@ -16,7 +16,7 @@ Newest first. The version on `main` is the one in `modinfo.json`.
 
 | Version | Date | Contents |
 | --- | --- | --- |
-| 0.20.0 | 2027-01-02 | The game's trees with slim branches carry about as many vines as the game would put on a tree that size (`SlimTreeGenerator.HangVines`). The user asked for kapoks and black willows; those were already back to it since 0.19.0's branchy leaves, but the viney kapok had under a third and many others half to three quarters. Table in EngineCheck (`VineCheck.RunAll`) |
+| 0.20.0 | 2027-01-02 | Renamed to Realistic Trees (zip and mod list; ids unchanged). The game's trees with slim branches carry about as many vines as the game would put on a tree that size (`SlimTreeGenerator.HangVines`). The user asked for kapoks and black willows; those were already back to it since 0.19.0's branchy leaves, but the viney kapok had under a third and many others half to three quarters. Table in EngineCheck (`VineCheck.RunAll`) |
 | 0.19.1 | 2027-01-02 | The old English oak's trunks no longer arch over and hang down bare (seen by the user in 0.19.0, there since 0.10.0): they end where they start to come down, in leaves (`SlimTreeGenerator.EndBeforeItHangs`). Other limbs are leaves from 3 blocks below their highest point |
 | 0.19.0 | 2027-01-02 | Fewer slim branches: each tree has a few heavy limbs like the oak's with up to two forks each, and everything smaller is leaves (`SlimTreeGenerator.AddLimbs`). The user found 0.10.0's branches too many, and picked a style per species from a 3D comparison. Built on 0.18.0 |
 | 0.18.0 | 2027-01-02 | `/rt goto <tree> [km]` teleports to the nearest wild tree of a kind, mangroves included (`src/GotoCommand.cs`), and says why when there is none. The user asked for it to check that mangroves grow. Built on 0.17.0. Not tried by a player yet |
@@ -69,6 +69,9 @@ zip without the conifer woods: don't use it.
   leafy twigs on the English oak, no change for the weeping willow and the mangroves.
 - **Game updates:** when the user pastes Vintage Story release notes without a question, they want the mod checked against that version and
   whatever breaks fixed.
+- **Name:** Realistic Trees since 0.20.0, in the zip's file name (`RealisticTrees_<version>.zip`) and the game's mod list, "since it does several things now". The mod id,
+  the block codes, the DLL and the config file keep `realistictreeheights`, because worlds and settings depend on them. An old `RealisticTreeHeights_*.zip`
+  in `Mods` has to be deleted: the new name doesn't replace it.
 - **Mod portal:** no release yet; that's the user's call.
 
 ## Verified

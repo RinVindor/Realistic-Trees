@@ -32,7 +32,7 @@ public class GotoCommand
         this.logOf = logOf;
         this.coast = coast;
         api.ChatCommands.GetOrCreate("rt")
-            .WithDescription("Realistic Tree Heights")
+            .WithDescription("Realistic Trees")
             .RequiresPrivilege(Privilege.tp)
             .BeginSubCommand("goto")
                 .WithDescription($"Teleports you to the nearest tree of a kind, within {DefaultKm} km or the distance you add (up to {MaxKm}). Land nobody has seen yet is created where it looks. Without a tree: lists them")

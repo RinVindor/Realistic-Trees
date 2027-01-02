@@ -55,7 +55,7 @@ Run this once per new session or machine, until `dotnet build` works. Skip it if
 | Artifact | Where |
 | --- | --- |
 | A working toolchain | Your session (not committed) |
-| `bin/RealisticTreeHeights_<version>.zip` | Build output, ignored by git |
+| `bin/RealisticTrees_<version>.zip` | Build output, ignored by git |
 
 ## Check
 

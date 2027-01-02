@@ -5,7 +5,7 @@ repo is organised for agents (ICM), how to set up your first session, and the bu
 
 ## Where am I
 
-Realistic Tree Heights, a Vintage Story code mod (C#, .NET 10, Harmony). Trees grow on the server; clients need it too, for its blocks. It makes trees grow
+Realistic Trees (mod id `realistictreeheights`), a Vintage Story code mod (C#, .NET 10, Harmony). Trees grow on the server; clients need it too, for its blocks. It makes trees grow
 to real height (1 block = 1 m) and, with its options on (the defaults):
 
 - `RealisticWidths`: wider crowns and trunks wider than one block for big species;
